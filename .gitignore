@@ -1,0 +1,9 @@
+# Heylo exports and intermediate builds carry names/emails: never commit them
+*.csv
+src.html
+protected.html
+node_modules/
+wrapped/photos/
+wrapped/cards-photos/
+wrapped/data.json
+wrapped/cards/

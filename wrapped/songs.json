@@ -1,0 +1,11 @@
+{
+  "_note": "Tracks posted most often in the captains' bootcamp WhatsApp groups, 1 Jan - 13 Nov 2026 (exercise songs). Titles/artists from open.spotify.com.",
+  "bootcamp": [
+    {"title": "All My Friends", "artist": "Barry Can't Swim", "plays": 3},
+    {"title": "Sunset Lover", "artist": "Petit Biscuit", "plays": 3},
+    {"title": "Water", "artist": "Tyla", "plays": 3},
+    {"title": "Dancing in the Moonlight", "artist": "Jubël, NEIMY", "plays": 3},
+    {"title": "Magic In The Hamptons", "artist": "Social House, Lil Yachty", "plays": 3}
+  ],
+  "distinctTracks": 105
+}

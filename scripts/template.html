@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Runners Amsterdam — Ops Dashboard</title>
+<style>
+:root{
+  color-scheme: dark;
+  --page:#0a0d16;
+  --surface:#131826;
+  --surface-raised:#1a2035;
+  --surface-hover:#202742;
+  --border:rgba(255,255,255,0.09);
+  --border-strong:rgba(255,255,255,0.16);
+  --text-primary:#f5f6f1;
+  --text-secondary:#a4a9ba;
+  --text-muted:#6b7180;
+  --grid:#232939;
+  --baseline:#383f55;
+  --hivis:#d4ff3f;
+  --hivis-dim:rgba(212,255,63,0.14);
+  --hivis-glow:rgba(212,255,63,0.45);
+  --c1:#3987e5; --c2:#008300; --c3:#d55181; --c4:#c98500;
+  --c5:#199e70; --c6:#d95926; --c7:#9085e9; --c8:#e66767;
+  --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b;
+  --font-display:'Bahnschrift','Arial Narrow',sans-serif;
+  --font-body:system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'Cascadia Mono','Consolas',monospace;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--page);
+  color:var(--text-primary);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(212,255,63,0.05), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(57,135,229,0.06), transparent 60%);
+  pointer-events:none; z-index:0;
+}
+a{color:inherit;}
+::selection{background:var(--hivis-dim); color:var(--text-primary);}
+
+.wrap{max-width:1280px; margin:0 auto; padding:0 24px;}
+
+/* ---------- header ---------- */
+header.top{
+  position:sticky; top:0; z-index:50;
+  background:rgba(10,13,22,0.86);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+header.top .bar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 24px; max-width:1280px; margin:0 auto;
+}
+.brand{display:flex; align-items:baseline; gap:10px;}
+.brand .mark{
+  font-family:var(--font-display); font-weight:700; letter-spacing:0.04em;
+  font-size:22px; text-transform:uppercase;
+}
+.brand .mark .dot{color:var(--hivis);}
+.brand .sub{
+  font-family:var(--font-display); font-weight:500; letter-spacing:0.18em;
+  font-size:11px; color:var(--text-muted); text-transform:uppercase;
+}
+.head-meta{display:flex; align-items:center; gap:18px; font-size:12px; color:var(--text-muted);}
+.live{display:flex; align-items:center; gap:7px; font-family:var(--font-mono); letter-spacing:0.02em;}
+.live .pulse{
+  width:7px; height:7px; border-radius:50%; background:var(--hivis);
+  box-shadow:0 0 0 0 var(--hivis-glow);
+  animation:pulse 2.2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 var(--hivis-glow);}
+  70%{box-shadow:0 0 0 7px rgba(212,255,63,0);}
+  100%{box-shadow:0 0 0 0 rgba(212,255,63,0);}
+}
+@media (prefers-reduced-motion:reduce){ .live .pulse{animation:none;} }
+header.top::after{
+  content:""; display:block; height:2px; width:100%;
+  background:linear-gradient(90deg, transparent, var(--hivis) 30%, var(--hivis) 70%, transparent);
+  opacity:0.35;
+}
+
+main{position:relative; z-index:1;}
+
+/* ---------- year bar ---------- */
+.year-bar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:16px 0 0;
+}
+.year-chip{
+  font-family:var(--font-mono); font-size:12px; letter-spacing:0.02em;
+  padding:7px 14px; border-radius:99px; cursor:pointer;
+  background:var(--surface); border:1px solid var(--border); color:var(--text-secondary);
+}
+.year-chip:hover{color:var(--text-primary); border-color:var(--border-strong);}
+.year-chip.active{background:var(--hivis-dim); border-color:var(--hivis); color:var(--hivis);}
+.compare-toggle{
+  margin-left:auto; display:flex; align-items:center; gap:8px;
+  font-family:var(--font-mono); font-size:12px; color:var(--text-secondary);
+  padding:7px 14px; border-radius:99px; border:1px solid var(--border); background:var(--surface); cursor:pointer;
+}
+.compare-toggle .box{width:13px; height:13px; border-radius:3px; border:1px solid var(--border-strong); display:inline-block; position:relative;}
+.compare-toggle.on{color:var(--hivis); border-color:var(--hivis);}
+.compare-toggle.on .box{background:var(--hivis); border-color:var(--hivis);}
+.compare-toggle.on .box::after{content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; color:#0a0d16;}
+@media (max-width:640px){ .compare-toggle{margin-left:0;} }
+
+.bib .delta{font-family:var(--font-mono); font-size:11px; margin-top:4px;}
+.bib .delta.good{color:var(--good);}
+.bib .delta.critical{color:var(--critical);}
+.bib .delta.flat{color:var(--text-muted);}
+
+/* ---------- hero bibs ---------- */
+.bibs{
+  display:grid; grid-template-columns:repeat(6,1fr); gap:12px;
+  padding:28px 0 8px;
+}
+.bib{
+  position:relative;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 16px 14px;
+  overflow:hidden;
+}
+.bib .tag{
+  position:absolute; top:0; right:0;
+  font-family:var(--font-mono); font-size:10px; color:var(--text-muted);
+  padding:4px 8px; border-left:1px solid var(--border); border-bottom:1px solid var(--border);
+  border-radius:0 var(--radius) 0 8px;
+}
+.bib .val{
+  font-family:var(--font-mono); font-weight:600; font-size:28px;
+  font-variant-numeric:tabular-nums; letter-spacing:-0.01em;
+  margin-top:6px;
+}
+.bib .lbl{
+  font-size:11px; text-transform:uppercase; letter-spacing:0.09em;
+  color:var(--text-secondary); margin-top:5px;
+}
+.bib.hero{
+  border-color:var(--hivis); box-shadow:0 0 0 1px rgba(212,255,63,0.25), 0 0 24px rgba(212,255,63,0.08);
+}
+.bib.hero .val{color:var(--hivis);}
+
+@media (max-width:980px){ .bibs{grid-template-columns:repeat(3,1fr);} }
+@media (max-width:600px){ .bibs{grid-template-columns:repeat(2,1fr);} }
+
+/* ---------- panels ---------- */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 22px 18px;
+}
+.panel + .panel{margin-top:14px;}
+.panel-head{
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  margin-bottom:14px; flex-wrap:wrap;
+}
+.panel-title{
+  font-family:var(--font-display); font-weight:600; letter-spacing:0.05em;
+  text-transform:uppercase; font-size:14px;
+}
+.panel-sub{font-size:12px; color:var(--text-muted);}
+
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px;}
+@media (max-width:860px){ .grid2{grid-template-columns:1fr;} }
+
+/* ---------- chart chrome ---------- */
+.chart-svg{width:100%; height:auto; display:block; overflow:visible;}
+.gridline{stroke:var(--grid); stroke-width:1;}
+.baseline{stroke:var(--baseline); stroke-width:1;}
+.axis-label{font-family:var(--font-mono); font-size:10px; fill:var(--text-muted);}
+.tooltip{
+  position:absolute; pointer-events:none; z-index:20;
+  background:#0d1120; border:1px solid var(--border-strong);
+  border-radius:8px; padding:9px 11px; font-size:12px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.5);
+  opacity:0; transition:opacity .1s; white-space:nowrap;
+}
+.tooltip .tt-title{font-family:var(--font-mono); color:var(--text-muted); font-size:10px; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;}
+.tooltip .tt-row{display:flex; align-items:center; gap:6px; font-family:var(--font-mono);}
+.tooltip .sw{width:8px; height:8px; border-radius:2px; display:inline-block;}
+.chart-wrap{position:relative;}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--text-secondary);}
+.legend .li{display:flex; align-items:center; gap:6px;}
+.legend .sw{width:9px; height:9px; border-radius:2px; display:inline-block;}
+.chip-row{display:flex; gap:6px; flex-wrap:wrap;}
+.legend-toggle{
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);
+  background:var(--surface-raised); border:1px solid var(--border); border-radius:99px;
+  padding:6px 11px; cursor:pointer;
+}
+.legend-toggle:hover{border-color:var(--border-strong); color:var(--text-primary);}
+.legend-toggle .sw{width:8px; height:8px; border-radius:2px; display:inline-block;}
+.legend-toggle.off{color:var(--text-muted); opacity:0.5;}
+.legend-toggle.off .sw{opacity:0.35;}
+
+/* ---------- leaderboard ---------- */
+.lb-row{display:grid; grid-template-columns:26px 1fr auto; align-items:center; gap:10px; padding:7px 0;}
+.lb-row + .lb-row{border-top:1px solid var(--grid);}
+.lb-rank{font-family:var(--font-mono); font-size:11px; color:var(--text-muted);}
+.lb-name{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.lb-bar-track{grid-column:1/-1; height:4px; background:var(--grid); border-radius:2px; overflow:hidden; margin-top:2px;}
+.lb-bar-fill{height:100%; border-radius:2px;}
+.lb-val{font-family:var(--font-mono); font-size:12px; color:var(--text-secondary); font-variant-numeric:tabular-nums;}
+
+/* ---------- filter/table section ---------- */
+.tabs{display:flex; gap:4px; margin-bottom:14px;}
+.tab-btn{
+  font-family:var(--font-display); font-weight:600; letter-spacing:0.04em; text-transform:uppercase;
+  font-size:13px; padding:9px 16px; border-radius:8px 8px 0 0;
+  background:transparent; border:1px solid transparent; border-bottom:none;
+  color:var(--text-muted); cursor:pointer;
+}
+.tab-btn:hover{color:var(--text-secondary);}
+.tab-btn.active{
+  background:var(--surface); color:var(--hivis);
+  border-color:var(--border); position:relative;
+}
+.tab-btn.active::after{
+  content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:var(--surface);
+}
+
+.filter-bar{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:12px 14px; margin-bottom:12px;
+}
+.filter-bar input[type="text"], .filter-bar input[type="search"]{
+  flex:1 1 220px; min-width:160px;
+  background:var(--surface-raised); border:1px solid var(--border); color:var(--text-primary);
+  padding:8px 12px; border-radius:7px; font-size:13px; font-family:var(--font-body);
+}
+.filter-bar select{
+  background:var(--surface-raised); border:1px solid var(--border); color:var(--text-primary);
+  padding:8px 10px; border-radius:7px; font-size:13px; font-family:var(--font-body);
+}
+.filter-bar input:focus, .filter-bar select:focus{outline:2px solid var(--hivis); outline-offset:1px;}
+.btn-clear{
+  background:transparent; border:1px solid var(--border-strong); color:var(--text-secondary);
+  padding:8px 12px; border-radius:7px; font-size:12px; cursor:pointer;
+}
+.btn-clear:hover{color:var(--text-primary); border-color:var(--hivis);}
+.count-pill{
+  font-family:var(--font-mono); font-size:11px; color:var(--text-muted);
+  margin-left:auto; white-space:nowrap;
+}
+
+.table-wrap{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:auto; max-height:640px;
+}
+table{width:100%; border-collapse:collapse; font-size:13px;}
+thead th{
+  position:sticky; top:0; background:#141a2c; z-index:2;
+  text-align:left; padding:10px 12px; font-family:var(--font-display);
+  font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-secondary);
+  border-bottom:1px solid var(--border); cursor:pointer; white-space:nowrap; user-select:none;
+}
+thead th:hover{color:var(--text-primary);}
+thead th .arrow{color:var(--hivis); margin-left:4px; font-size:10px;}
+tbody td{
+  padding:8px 12px; border-bottom:1px solid var(--grid); color:var(--text-secondary);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px;
+}
+tbody tr:hover{background:var(--surface-hover);}
+tbody td.primary{color:var(--text-primary);}
+tbody td.num{font-family:var(--font-mono); font-variant-numeric:tabular-nums; text-align:right;}
+
+.pill{
+  display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:99px;
+  font-size:11px; font-family:var(--font-mono); border:1px solid var(--border-strong);
+}
+.pill .dot{width:6px; height:6px; border-radius:50%;}
+.pill.status-active{color:var(--good); border-color:rgba(12,163,12,0.4);}
+.pill.status-active .dot{background:var(--good);}
+.pill.status-past_due{color:var(--warning); border-color:rgba(250,178,25,0.4);}
+.pill.status-past_due .dot{background:var(--warning);}
+.pill.status-canceled_unpaid{color:var(--critical); border-color:rgba(208,59,59,0.4);}
+.pill.status-canceled_unpaid .dot{background:var(--critical);}
+.pill.status-none{color:var(--text-muted);}
+.pill.status-none .dot{background:var(--text-muted);}
+.pill.tier-Sponsor{color:var(--c4); border-color:rgba(201,133,0,0.4);}
+.pill.tier-Sponsor .dot{background:var(--c4);}
+.pill.tier-Patron{color:var(--c7); border-color:rgba(144,133,233,0.4);}
+.pill.tier-Patron .dot{background:var(--c7);}
+.pill.tier-none{color:var(--text-muted);}
+.pill.tier-none .dot{background:var(--text-muted);}
+.pill.type-groupMembership{color:var(--c1);}
+.pill.type-groupMembership .dot{background:var(--c1);}
+.pill.type-donation{color:var(--c5);}
+.pill.type-donation .dot{background:var(--c5);}
+.pill.type-eventPayment{color:var(--c6);}
+.pill.type-eventPayment .dot{background:var(--c6);}
+.pill.type-refund{color:var(--critical);}
+.pill.type-refund .dot{background:var(--critical);}
+
+.btn-loadmore{
+  display:block; margin:12px auto 0; width:100%;
+  background:var(--surface); border:1px solid var(--border); color:var(--text-secondary);
+  padding:11px; border-radius:8px; cursor:pointer; font-family:var(--font-mono); font-size:12px;
+}
+.btn-loadmore:hover{color:var(--hivis); border-color:var(--hivis);}
+
+footer{
+  margin-top:36px; padding:22px 0 40px; border-top:1px solid var(--border);
+  color:var(--text-muted); font-size:11px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+footer .strip{
+  height:1px; width:100%; margin-bottom:20px;
+  background:repeating-linear-gradient(90deg, var(--hivis) 0 6px, transparent 6px 12px);
+  opacity:0.3;
+}
+
+.section-gap{margin-top:22px;}
+.empty-state{padding:40px 0; text-align:center; color:var(--text-muted); font-size:13px;}
+
+@media (max-width:640px){
+  .wrap{padding:0 14px;}
+  .panel{padding:16px;}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand">
+      <span class="mark">Midnight Runners<span class="dot">.</span></span>
+      <span class="sub">Amsterdam</span>
+    </div>
+    <div class="head-meta">
+      <span class="live"><span class="pulse"></span> LIVE ROSTER</span>
+      <span id="metaRange"></span>
+    </div>
+  </div>
+</header>
+
+<div style="max-width:1200px;margin:14px auto 0;padding:10px 16px;font-size:12.5px;line-height:1.5;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);">
+  <strong style="color:var(--text-primary);">Data freshness —</strong> attendance &amp; check-ins refreshed 13 Sep 2026 from Heylo. Member roster, subscriptions and revenue figures are still as of 20 Jul 2026 (not re-pulled this round).
+</div>
+
+<main class="wrap">
+  <div class="year-bar" id="yearBar"></div>
+  <section class="bibs" id="bibs"></section>
+
+  <section class="section-gap">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Check-ins by Month</div>
+          <div class="panel-sub" id="attendSub">Average check-ins per event, by weekday</div>
+        </div>
+        <div class="chip-row" id="weekdayFilterBar"></div>
+      </div>
+      <div class="legend" id="attendYearLegend"></div>
+      <div class="chart-wrap" id="attendChart"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Revenue by Month</div>
+          <div class="panel-sub" id="revSub">Gross payment volume by type</div>
+        </div>
+      </div>
+      <div class="legend" id="revLegend"></div>
+      <div class="chart-wrap" id="revChart"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Subscriber Status</div>
+            <div class="panel-sub">Members with a tracked membership plan</div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="statusChart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Top Events</div>
+            <div class="panel-sub" id="topEventsSub">By check-ins, all-time</div>
+          </div>
+        </div>
+        <div id="topEvents"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Top Attendees</div>
+            <div class="panel-sub" id="topAttendeesSub">By logged check-ins, all-time</div>
+          </div>
+        </div>
+        <div id="topAttendees"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Top Supporters</div>
+            <div class="panel-sub" id="topPayersSub">By total contributed</div>
+          </div>
+        </div>
+        <div id="topPayers"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Top Crew</div>
+            <div class="panel-sub">Most events hosted, all-time (roster field, not year-filtered)</div>
+          </div>
+        </div>
+        <div id="topHosts"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Event Mix</div>
+            <div class="panel-sub" id="eventMixSub">Check-ins by format</div>
+          </div>
+        </div>
+        <div id="eventMix"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-gap">
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="members">Members</button>
+      <button class="tab-btn" data-tab="payments">Payments</button>
+      <button class="tab-btn" data-tab="events">Events</button>
+      <button class="tab-btn" data-tab="monthly">Monthly</button>
+    </div>
+
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="table-wrap"><table id="dataTable"><thead></thead><tbody></tbody></table></div>
+    <button class="btn-loadmore" id="loadMore" style="display:none"></button>
+  </section>
+
+  <section class="section-gap">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">New Members by Month</div>
+          <div class="panel-sub" id="newMembersSub">New joins per month</div>
+        </div>
+      </div>
+      <div class="legend" id="newMembersYearLegend"></div>
+      <div class="chart-wrap" id="newMembersChart"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div style="width:100%">
+      <div class="strip"></div>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span>Midnight Runners Amsterdam — internal ops dashboard. Source: club member, attendance &amp; payment exports.</span>
+        <span id="genTime"></span>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+window.DATA = {};
+</script>
+<script>
+/* Midnight Runners Amsterdam — Ops Dashboard */
+(function(){
+"use strict";
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const fmtInt = n => n.toLocaleString("en-US");
+const fmtEur = n => "€" + n.toLocaleString("en-US", {minimumFractionDigits:0, maximumFractionDigits:0});
+const fmtEur2 = n => "€" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function monthLabel(mo){ // "2026-07" -> "Jul '26"
+  const [y,m] = mo.split("-");
+  return MONTH_NAMES[+m-1] + " '" + y.slice(2);
+}
+function fmtDate(iso){
+  if(!iso) return "—";
+  const [y,m,d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+const tooltip = document.getElementById("tooltip");
+function showTip(x, y, html){
+  tooltip.innerHTML = html;
+  tooltip.style.opacity = "1";
+  const rect = tooltip.getBoundingClientRect();
+  let left = x + 14, top = y - rect.height - 10;
+  if(left + rect.width > window.innerWidth - 8) left = x - rect.width - 14;
+  if(top < 8) top = y + 14;
+  tooltip.style.left = (left + window.scrollX) + "px";
+  tooltip.style.top = (top + window.scrollY) + "px";
+}
+function hideTip(){ tooltip.style.opacity = "0"; }
+
+function el(tag, attrs, parent){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---------------- Line/Area chart (signature) ---------------- */
+function renderGrowthChart(container, series, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 1180, H = 260, padL = 44, padR = 16, padT = 16, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg", role:"img", "aria-label":"Member growth over time"});
+  container.appendChild(svg);
+
+  const n = series.length;
+  const maxV = Math.max(...series.map(d=>d.cumulative)) * 1.08;
+  const x = i => padL + (n<=1?0:(i/(n-1))*plotW);
+  const y = v => padT + plotH - (v/maxV)*plotH;
+
+  // highlight band for the selected year, drawn first so it sits behind everything
+  if(opts.highlightYear){
+    const idxs = series.map((d,i)=>d.month.slice(0,4)===opts.highlightYear ? i : -1).filter(i=>i>=0);
+    if(idxs.length){
+      const half = n>1 ? (plotW/(n-1))/2 : plotW/2;
+      const bx0 = x(idxs[0]) - half, bx1 = x(idxs[idxs.length-1]) + half;
+      el("rect", {x:bx0, y:padT, width:Math.max(bx1-bx0,1), height:plotH, fill:"var(--hivis)", opacity:"0.08"}, svg);
+    }
+  }
+
+  // grid (GPS-style dotted horizontal lines)
+  const ticks = 4;
+  for(let t=0;t<=ticks;t++){
+    const v = (maxV/ticks)*t;
+    const gy = y(v);
+    el("line", {x1:padL, x2:W-padR, y1:gy, y2:gy, class:"gridline", "stroke-dasharray":"1 5"}, svg);
+    el("text", {x:8, y:gy+3, class:"axis-label"}, svg).textContent = fmtInt(Math.round(v));
+  }
+  el("line", {x1:padL, x2:W-padR, y1:padT+plotH, y2:padT+plotH, class:"baseline"}, svg);
+
+  // x labels: sparse
+  const labelEvery = Math.max(1, Math.ceil(n/9));
+  series.forEach((d,i)=>{
+    if(i % labelEvery === 0 || i === n-1){
+      el("text", {x:x(i), y:H-8, class:"axis-label", "text-anchor":"middle"}, svg).textContent = monthLabel(d.month);
+    }
+  });
+
+  // area
+  let areaPath = `M ${x(0)} ${y(series[0].cumulative)}`;
+  series.forEach((d,i)=>{ if(i>0) areaPath += ` L ${x(i)} ${y(d.cumulative)}`; });
+  areaPath += ` L ${x(n-1)} ${padT+plotH} L ${x(0)} ${padT+plotH} Z`;
+  const gradId = "growthGrad";
+  const defs = el("defs", {}, svg);
+  const grad = el("linearGradient", {id:gradId, x1:"0", y1:"0", x2:"0", y2:"1"}, defs);
+  el("stop", {offset:"0%", "stop-color":"var(--hivis)", "stop-opacity":"0.28"}, grad);
+  el("stop", {offset:"100%", "stop-color":"var(--hivis)", "stop-opacity":"0"}, grad);
+  el("path", {d:areaPath, fill:`url(#${gradId})`}, svg);
+
+  // glow line (blurred duplicate underneath)
+  const filterId = "glowBlur";
+  const filter = el("filter", {id:filterId, x:"-20%", y:"-50%", width:"140%", height:"200%"}, defs);
+  el("feGaussianBlur", {stdDeviation:"3.2"}, filter);
+  let linePath = `M ${x(0)} ${y(series[0].cumulative)}`;
+  series.forEach((d,i)=>{ if(i>0) linePath += ` L ${x(i)} ${y(d.cumulative)}`; });
+  el("path", {d:linePath, fill:"none", stroke:"var(--hivis)", "stroke-width":"3", opacity:"0.55", filter:`url(#${filterId})`}, svg);
+  el("path", {d:linePath, fill:"none", stroke:"var(--hivis)", "stroke-width":"2", "stroke-linecap":"round", "stroke-linejoin":"round"}, svg);
+
+  // hover layer
+  const hoverLine = el("line", {y1:padT, y2:padT+plotH, class:"baseline", opacity:"0"}, svg);
+  const hoverDot = el("circle", {r:4.5, fill:"var(--hivis)", stroke:"#0a0d16", "stroke-width":"2", opacity:"0"}, svg);
+  const hitArea = el("rect", {x:padL, y:padT, width:plotW, height:plotH, fill:"transparent"}, svg);
+  hitArea.addEventListener("mousemove", (ev)=>{
+    const rect = svg.getBoundingClientRect();
+    const scale = W / rect.width;
+    const mx = (ev.clientX - rect.left) * scale;
+    let i = Math.round(((mx-padL)/plotW) * (n-1));
+    i = Math.max(0, Math.min(n-1, i));
+    const d = series[i];
+    hoverLine.setAttribute("x1", x(i)); hoverLine.setAttribute("x2", x(i)); hoverLine.setAttribute("opacity","0.6");
+    hoverDot.setAttribute("cx", x(i)); hoverDot.setAttribute("cy", y(d.cumulative)); hoverDot.setAttribute("opacity","1");
+    showTip(ev.clientX, ev.clientY, `<div class="tt-title">${monthLabel(d.month)}</div>
+      <div class="tt-row"><span class="sw" style="background:var(--hivis)"></span>Roster total: <b>${fmtInt(d.cumulative)}</b></div>
+      <div class="tt-row" style="color:var(--text-muted)">+${fmtInt(d.joined)} joined this month</div>`);
+  });
+  hitArea.addEventListener("mouseleave", ()=>{ hoverLine.setAttribute("opacity","0"); hoverDot.setAttribute("opacity","0"); hideTip(); });
+}
+
+/* ---------------- Bar chart (single series) ---------------- */
+function renderBarChart(container, data, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 560, H = 220, padL = 40, padR = 10, padT = 12, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg"});
+  container.appendChild(svg);
+  const n = data.length;
+  const maxV = Math.max(...data.map(d=>d.value), 1) * 1.12;
+  const gap = 2;
+  const bw = Math.max(1, plotW/n - gap);
+  const y = v => padT + plotH - (v/maxV)*plotH;
+
+  const ticks = 3;
+  for(let t=0;t<=ticks;t++){
+    const v = (maxV/ticks)*t;
+    const gy = y(v);
+    el("line", {x1:padL, x2:W-padR, y1:gy, y2:gy, class:"gridline"}, svg);
+    el("text", {x:6, y:gy+3, class:"axis-label"}, svg).textContent = opts.fmt ? opts.fmt(Math.round(v)) : fmtInt(Math.round(v));
+  }
+  el("line", {x1:padL, x2:W-padR, y1:padT+plotH, y2:padT+plotH, class:"baseline"}, svg);
+
+  const labelEvery = Math.max(1, Math.ceil(n/7));
+  data.forEach((d,i)=>{
+    const bx = padL + i*(bw+gap);
+    const by = y(d.value);
+    const bh = padT+plotH - by;
+    const bar = el("rect", {x:bx, y:by, width:bw, height:Math.max(bh,0), rx:Math.min(3,bw/2), fill:opts.color||"var(--c1)"}, svg);
+    bar.addEventListener("mousemove", (ev)=>{
+      showTip(ev.clientX, ev.clientY, `<div class="tt-title">${d.label}</div><div class="tt-row"><span class="sw" style="background:${opts.color||'var(--c1)'}"></span>${opts.metricLabel||'Value'}: <b>${opts.fmt?opts.fmt(d.value):fmtInt(d.value)}</b></div>`);
+    });
+    bar.addEventListener("mouseleave", hideTip);
+    if(i % labelEvery === 0 || i === n-1){
+      el("text", {x:bx+bw/2, y:H-8, class:"axis-label", "text-anchor":"middle"}, svg).textContent = d.label;
+    }
+  });
+}
+
+/* ---------------- Stacked bar chart ---------------- */
+function renderStackedBarChart(container, data, keys, colors, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 560, H = 220, padL = 40, padR = 10, padT = 12, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg"});
+  container.appendChild(svg);
+  const n = data.length;
+  const totals = data.map(d => keys.reduce((s,k)=>s+(d[k]||0),0));
+  const maxV = Math.max(...totals, 1) * 1.12;
+  const gap = 2;
+  const bw = Math.max(1, plotW/n - gap);
+  const y = v => padT + plotH - (v/maxV)*plotH;
+
+  const ticks = 3;
+  for(let t=0;t<=ticks;t++){
+    const v = (maxV/ticks)*t;
+    const gy = y(v);
+    el("line", {x1:padL, x2:W-padR, y1:gy, y2:gy, class:"gridline"}, svg);
+    el("text", {x:6, y:gy+3, class:"axis-label"}, svg).textContent = "€"+fmtInt(Math.round(v));
+  }
+  el("line", {x1:padL, x2:W-padR, y1:padT+plotH, y2:padT+plotH, class:"baseline"}, svg);
+
+  const labelEvery = Math.max(1, Math.ceil(n/7));
+  data.forEach((d,i)=>{
+    const bx = padL + i*(bw+gap);
+    let acc = 0;
+    const segGroup = el("g", {}, svg);
+    keys.forEach((k, ki)=>{
+      const v = d[k]||0;
+      if(v<=0) return;
+      const yTop = y(acc+v), yBot = y(acc);
+      const h = Math.max(yBot-yTop-(ki<keys.length-1?1:0), 0);
+      const rect = el("rect", {x:bx, y:yTop, width:bw, height:h, fill:colors[ki]}, segGroup);
+      rect.addEventListener("mousemove", (ev)=>{
+        showTip(ev.clientX, ev.clientY, `<div class="tt-title">${d.label}</div><div class="tt-row"><span class="sw" style="background:${colors[ki]}"></span>${k}: <b>€${fmtInt(Math.round(v))}</b></div>`);
+      });
+      rect.addEventListener("mouseleave", hideTip);
+      acc += v;
+    });
+    if(i % labelEvery === 0 || i === n-1){
+      el("text", {x:bx+bw/2, y:H-8, class:"axis-label", "text-anchor":"middle"}, svg).textContent = d.label;
+    }
+  });
+}
+
+/* ---------------- Donut chart ---------------- */
+function renderDonut(container, slices, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 280, H = 220, cx = 100, cy = 110, rOuter = 78, rInner = 50;
+  const total = slices.reduce((s,d)=>s+d.value,0);
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg"});
+  container.appendChild(svg);
+  let angle = -Math.PI/2;
+  const gapAngle = total>0 ? 0.012 : 0;
+  slices.forEach(d=>{
+    if(d.value<=0) return;
+    const frac = d.value/total;
+    const a0 = angle + gapAngle/2, a1 = angle + frac*Math.PI*2 - gapAngle/2;
+    angle += frac*Math.PI*2;
+    const large = (a1-a0) > Math.PI ? 1 : 0;
+    const p = (r,a) => [cx + r*Math.cos(a), cy + r*Math.sin(a)];
+    const [x0,y0] = p(rOuter,a0), [x1,y1] = p(rOuter,a1);
+    const [x2,y2] = p(rInner,a1), [x3,y3] = p(rInner,a0);
+    const dpath = `M ${x0} ${y0} A ${rOuter} ${rOuter} 0 ${large} 1 ${x1} ${y1} L ${x2} ${y2} A ${rInner} ${rInner} 0 ${large} 0 ${x3} ${y3} Z`;
+    const path = el("path", {d:dpath, fill:d.color}, svg);
+    path.addEventListener("mousemove", (ev)=>{
+      showTip(ev.clientX, ev.clientY, `<div class="tt-title">${d.label}</div><div class="tt-row"><span class="sw" style="background:${d.color}"></span><b>${fmtInt(d.value)}</b> (${(frac*100).toFixed(1)}%)</div>`);
+    });
+    path.addEventListener("mouseleave", hideTip);
+  });
+  el("text", {x:cx, y:cy-4, "text-anchor":"middle", class:"axis-label", style:"font-size:20px; fill:var(--text-primary); font-family:var(--font-mono); font-weight:600;"}, svg).textContent = fmtInt(total);
+  el("text", {x:cx, y:cy+14, "text-anchor":"middle", class:"axis-label", style:"font-size:9px; letter-spacing:0.06em;"}, svg).textContent = opts.centerLabel || "TOTAL";
+
+  // legend
+  const legendX = 190;
+  slices.forEach((d,i)=>{
+    const gy = 40 + i*24;
+    el("rect", {x:legendX, y:gy-8, width:9, height:9, rx:2, fill:d.color}, svg);
+    el("text", {x:legendX+15, y:gy, class:"axis-label", style:"font-size:11px; fill:var(--text-secondary);"}, svg).textContent = `${d.label} (${d.value})`;
+  });
+}
+
+/* ---------------- Leaderboard (ranked bars) ---------------- */
+function renderLeaderboard(container, items, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const max = Math.max(...items.map(d=>d.value), 1);
+  items.forEach((d,i)=>{
+    const row = document.createElement("div");
+    row.className = "lb-row";
+    const pct = Math.max((d.value/max)*100, 3);
+    row.innerHTML = `
+      <span class="lb-rank">${String(i+1).padStart(2,"0")}</span>
+      <span class="lb-name" title="${escapeHtml(d.label)}">${escapeHtml(d.label)}</span>
+      <span class="lb-val">${opts.fmt ? opts.fmt(d.value) : fmtInt(d.value)}</span>
+      <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${pct}%; background:${d.color||opts.color||"var(--c1)"}"></div></div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+/* ---------------- Multi-line YoY comparison chart ---------------- */
+const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function renderMultiLineChart(container, seriesList, opts){
+  // seriesList: [{label:"2025", color:"var(--c1)", points:[v0..v11]}, ...] points indexed by month 0-11, null = no data yet
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 1180, H = 240, padL = 44, padR = 16, padT = 16, padB = 28;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg", role:"img"});
+  container.appendChild(svg);
+
+  let maxV = 0;
+  seriesList.forEach(s => s.points.forEach(v => { if(v!==null && v>maxV) maxV = v; }));
+  maxV = maxV * 1.12 || 1;
+  const x = i => padL + (i/11)*plotW;
+  const y = v => padT + plotH - (v/maxV)*plotH;
+
+  const ticks = 4;
+  for(let t=0;t<=ticks;t++){
+    const v = (maxV/ticks)*t;
+    const gy = y(v);
+    el("line", {x1:padL, x2:W-padR, y1:gy, y2:gy, class:"gridline", "stroke-dasharray":"1 5"}, svg);
+    el("text", {x:8, y:gy+3, class:"axis-label"}, svg).textContent = opts.fmt ? opts.fmt(Math.round(v)) : fmtInt(Math.round(v));
+  }
+  el("line", {x1:padL, x2:W-padR, y1:padT+plotH, y2:padT+plotH, class:"baseline"}, svg);
+  MONTH_SHORT.forEach((m,i)=>{
+    el("text", {x:x(i), y:H-8, class:"axis-label", "text-anchor":"middle"}, svg).textContent = m;
+  });
+
+  seriesList.forEach(s=>{
+    let d = "";
+    s.points.forEach((v,i)=>{
+      if(v===null) return;
+      d += (d===""?"M ":" L ") + x(i) + " " + y(v);
+    });
+    if(d) el("path", {d, fill:"none", stroke:s.color, "stroke-width":"2", "stroke-linecap":"round", "stroke-linejoin":"round"}, svg);
+    s.points.forEach((v,i)=>{
+      if(v===null) return;
+      el("circle", {cx:x(i), cy:y(v), r:"3", fill:s.color}, svg);
+    });
+  });
+
+  // hover
+  const hoverLine = el("line", {y1:padT, y2:padT+plotH, class:"baseline", opacity:"0"}, svg);
+  const hitArea = el("rect", {x:padL, y:padT, width:plotW, height:plotH, fill:"transparent"}, svg);
+  hitArea.addEventListener("mousemove", (ev)=>{
+    const rect = svg.getBoundingClientRect();
+    const scale = W / rect.width;
+    const mx = (ev.clientX - rect.left) * scale;
+    let i = Math.round(((mx-padL)/plotW) * 11);
+    i = Math.max(0, Math.min(11, i));
+    hoverLine.setAttribute("x1", x(i)); hoverLine.setAttribute("x2", x(i)); hoverLine.setAttribute("opacity","0.5");
+    const rows = seriesList.filter(s=>s.points[i]!==null).map(s=>
+      `<div class="tt-row"><span class="sw" style="background:${s.color}"></span>${s.label}: <b>${opts.fmt?opts.fmt(s.points[i]):fmtInt(s.points[i])}</b></div>`
+    ).join("");
+    if(rows) showTip(ev.clientX, ev.clientY, `<div class="tt-title">${MONTH_SHORT[i]}</div>${rows}`);
+  });
+  hitArea.addEventListener("mouseleave", ()=>{ hoverLine.setAttribute("opacity","0"); hideTip(); });
+}
+
+/* ---------------- Timeline multi-line chart (arbitrary month range) ---------------- */
+// Like renderMultiLineChart but for an arbitrary run of months (not fixed
+// Jan-Dec) — used to compare weekday categories (Wed/Mon/Special) over the
+// club's whole history rather than one year at a time.
+function renderTimelineMultiLineChart(container, months, seriesList, opts){
+  opts = opts || {};
+  container.innerHTML = "";
+  const W = 1180, H = 260, padL = 44, padR = 16, padT = 16, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, class:"chart-svg", role:"img"});
+  container.appendChild(svg);
+
+  const n = months.length;
+  let maxV = 0;
+  seriesList.forEach(s => s.points.forEach(v => { if(v!==null && v>maxV) maxV = v; }));
+  maxV = maxV * 1.15 || 1;
+  const x = i => padL + (n<=1?0:(i/(n-1))*plotW);
+  const y = v => padT + plotH - (v/maxV)*plotH;
+
+  const ticks = 4;
+  for(let t=0;t<=ticks;t++){
+    const v = (maxV/ticks)*t;
+    const gy = y(v);
+    el("line", {x1:padL, x2:W-padR, y1:gy, y2:gy, class:"gridline", "stroke-dasharray":"1 5"}, svg);
+    el("text", {x:8, y:gy+3, class:"axis-label"}, svg).textContent = opts.fmt ? opts.fmt(Math.round(v)) : fmtInt(Math.round(v));
+  }
+  el("line", {x1:padL, x2:W-padR, y1:padT+plotH, y2:padT+plotH, class:"baseline"}, svg);
+
+  const labelEvery = Math.max(1, Math.ceil(n/9));
+  months.forEach((mo,i)=>{
+    if(i % labelEvery === 0 || i === n-1){
+      el("text", {x:x(i), y:H-8, class:"axis-label", "text-anchor":"middle"}, svg).textContent = monthLabel(mo);
+    }
+  });
+
+  seriesList.forEach(s=>{
+    let d = "";
+    s.points.forEach((v,i)=>{
+      if(v===null) return;
+      d += (d===""?"M ":" L ") + x(i) + " " + y(v);
+    });
+    if(d) el("path", {d, fill:"none", stroke:s.color, "stroke-width":"2", "stroke-linecap":"round", "stroke-linejoin":"round"}, svg);
+    s.points.forEach((v,i)=>{
+      if(v===null) return;
+      el("circle", {cx:x(i), cy:y(v), r:"2.5", fill:s.color}, svg);
+    });
+  });
+
+  const hoverLine = el("line", {y1:padT, y2:padT+plotH, class:"baseline", opacity:"0"}, svg);
+  const hitArea = el("rect", {x:padL, y:padT, width:plotW, height:plotH, fill:"transparent"}, svg);
+  hitArea.addEventListener("mousemove", (ev)=>{
+    const rect = svg.getBoundingClientRect();
+    const scale = W / rect.width;
+    const mx = (ev.clientX - rect.left) * scale;
+    let i = Math.round(((mx-padL)/plotW) * (n-1));
+    i = Math.max(0, Math.min(n-1, i));
+    hoverLine.setAttribute("x1", x(i)); hoverLine.setAttribute("x2", x(i)); hoverLine.setAttribute("opacity","0.5");
+    const rows = seriesList.filter(s=>s.points[i]!==null).map(s=>
+      `<div class="tt-row"><span class="sw" style="background:${s.color}"></span>${s.label}: <b>${opts.fmt?opts.fmt(s.points[i]):fmtInt(s.points[i])}</b></div>`
+    ).join("");
+    if(rows) showTip(ev.clientX, ev.clientY, `<div class="tt-title">${monthLabel(months[i])}</div>${rows}`);
+  });
+  hitArea.addEventListener("mouseleave", ()=>{ hoverLine.setAttribute("opacity","0"); hideTip(); });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+window.MRDash = { renderGrowthChart, renderBarChart, renderStackedBarChart, renderDonut, renderLeaderboard, renderMultiLineChart, renderTimelineMultiLineChart, escapeHtml, fmtInt, fmtEur, fmtEur2, monthLabel, fmtDate };
+})();
+
+</script>
+<script>
+/* Midnight Runners Amsterdam — Ops Dashboard: data wiring */
+(function(){
+"use strict";
+const M = window.MRDash;
+const D = window.DATA;
+
+/* ---------------- Weekday classification ---------------- */
+// The club runs two fixed weekly slots (Wed bootcamp, Mon chill run);
+// everything else is a one-off/special. Precomputed once per event since
+// it's used by the Events table, Event Mix, hero chart filter, and the
+// Monthly averages — classifying by date beats matching event-name text.
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function classifyWeekday(dateStr){
+  const w = DOW[new Date(dateStr+"T12:00:00Z").getUTCDay()];
+  return w==="Wed" ? "wed" : w==="Mon" ? "mon" : "special";
+}
+const WEEKDAY_LABELS = { wed:"Wednesday Bootcamp", mon:"Monday Chill Run", special:"Special / other days" };
+const WEEKDAY_COLORS = { wed:"var(--c1)", mon:"var(--c5)", special:"var(--c6)" };
+D.events.forEach(e => { e.day = classifyWeekday(e.date); });
+
+/* ---------------- Year state ---------------- */
+const FIRST_MONTH = D.meta.firstEventDate ? D.meta.firstEventDate.slice(0,7) : "2000-01";
+const LAST_MONTH = D.meta.lastEventDate ? D.meta.lastEventDate.slice(0,7) : "2100-01";
+function inRange(ym){ return ym >= FIRST_MONTH && ym <= LAST_MONTH; }
+
+const YEAR_COLORS = (()=>{
+  const pool = ["var(--c1)","var(--c2)","var(--c3)","var(--c5)","var(--c6)","var(--c7)","var(--c8)"];
+  const map = {};
+  D.years.forEach((y,i)=>{ map[y] = (i===D.years.length-1) ? "var(--hivis)" : pool[i % pool.length]; });
+  return map;
+})();
+
+let yearState = { mode:"year", year: D.years[D.years.length-1] || null, compare:true };
+let weekdayChecks = { wed:true, mon:false, special:false };
+// Default to just the last two years in compare-mode charts — older years
+// are still one click away via the legend, but rarely what you want first.
+let yearCompareChecks = {};
+D.years.forEach((y,i)=>{ yearCompareChecks[y] = i >= D.years.length-2; });
+const REV_TYPES = ["groupMembership","donation","eventPayment","refund"];
+const REV_COLORS = {groupMembership:"var(--c1)", donation:"var(--c5)", eventPayment:"var(--c6)", refund:"var(--c8)"};
+let revTypeState = Object.fromEntries(REV_TYPES.map(t=>[t,true]));
+
+function metricsForYear(year){
+  const y = String(year), py = String(+year-1);
+  // If this is the year still in progress, compare against the SAME
+  // month-to-date window last year rather than a full 12 months —
+  // otherwise a partial current year always looks like a decline.
+  const isCurrent = y === LAST_MONTH.slice(0,4);
+  const cutoffMM = isCurrent ? LAST_MONTH.slice(5,7) : "12";
+  const inPrevWindow = dateStr => dateStr && dateStr.slice(0,4)===py && dateStr.slice(5,7) <= cutoffMM;
+
+  const evY = D.events.filter(e=>e.date.slice(0,4)===y);
+  const evP = D.events.filter(e=>inPrevWindow(e.date));
+  const payY = D.payments.filter(p=>p.date && p.date.slice(0,4)===y);
+  const payP = D.payments.filter(p=>inPrevWindow(p.date));
+  const newY = D.members.filter(m=>m.since && m.since.slice(0,4)===y).length;
+  const newP = D.members.filter(m=>inPrevWindow(m.since)).length;
+  const rosterY = D.members.filter(m=>m.since && m.since <= y+"-12-31").length;
+  const rosterP = D.members.filter(m=>m.since && m.since <= py+"-"+cutoffMM+"-31").length;
+  const sum = (arr,k)=>arr.reduce((s,r)=>s+r[k],0);
+  const avg = (arr,k)=> arr.length ? sum(arr,k)/arr.length : 0;
+  const wedY = evY.filter(e=>e.day==="wed"), wedP = evP.filter(e=>e.day==="wed");
+  return {
+    roster: rosterY, rosterPrev: rosterP,
+    newMembers: newY, newMembersPrev: newP,
+    events: evY.length, eventsPrev: evP.length,
+    checkIns: sum(evY,"count"), checkInsPrev: sum(evP,"count"),
+    gross: sum(payY,"amount"), grossPrev: sum(payP,"amount"),
+    net: sum(payY,"net"), netPrev: sum(payP,"net"),
+    wedAvg: Math.round(avg(wedY,"count")), wedAvgPrev: Math.round(avg(wedP,"count")),
+  };
+}
+function deltaHtml(curr, prev){
+  if(!prev) return "";
+  const d = ((curr-prev)/prev)*100;
+  const cls = d>0.5 ? "good" : d<-0.5 ? "critical" : "flat";
+  const sign = d>=0 ? "+" : "";
+  const isCurrent = String(yearState.year) === LAST_MONTH.slice(0,4);
+  const label = isCurrent ? `vs ${+yearState.year-1} (same period)` : `vs ${+yearState.year-1}`;
+  return `<div class="delta ${cls}">${sign}${d.toFixed(0)}% ${label}</div>`;
+}
+
+// Build a {year: [12 values-or-null]} map from monthly rows like D.attendanceByMonth / D.revenueByMonth
+function monthlySeriesByYear(rows, valueFn){
+  const byMonth = {};
+  rows.forEach(r=>{ byMonth[r.month] = valueFn(r); });
+  const out = {};
+  D.years.forEach(y=>{
+    out[y] = [];
+    for(let m=0;m<12;m++){
+      const ym = y+"-"+String(m+1).padStart(2,"0");
+      out[y].push(inRange(ym) ? (byMonth[ym]||0) : null);
+    }
+  });
+  return out;
+}
+
+// Monthly revenue totals, restricted to a set of payment types — recomputed
+// from the raw payment log so the interactive legend can toggle types.
+function revenueRowsForTypes(activeTypes){
+  const map = {};
+  D.payments.forEach(p=>{
+    if(!p.month || !activeTypes.has(p.type)) return;
+    if(!map[p.month]) map[p.month] = {month:p.month, amount:0, net:0, fees:0, byType:{}};
+    const row = map[p.month];
+    row.amount += p.amount; row.net += p.net; row.fees += p.fees;
+    row.byType[p.type] = (row.byType[p.type]||0) + p.amount;
+  });
+  return Object.values(map).sort((a,b)=>a.month.localeCompare(b.month));
+}
+
+// Every "YYYY-MM" from the club's first event to its most recent, inclusive —
+// the shared x-axis for the weekday-average hero chart.
+const ALL_MONTHS = (()=>{
+  const months = [];
+  let y = +FIRST_MONTH.slice(0,4), m = +FIRST_MONTH.slice(5,7);
+  const endY = +LAST_MONTH.slice(0,4), endM = +LAST_MONTH.slice(5,7);
+  while(y<endY || (y===endY && m<=endM)){
+    months.push(`${y}-${String(m).padStart(2,"0")}`);
+    m++; if(m>12){ m=1; y++; }
+  }
+  return months;
+})();
+
+// Average check-ins per event, per month, for one weekday category —
+// {month: {total, count}}, months with zero events of that type are simply
+// absent (not zero) so the line shows a true gap, not a misleading dip.
+function categoryMonthlyTotals(category){
+  const map = {};
+  D.events.forEach(e=>{
+    if(e.day !== category) return;
+    const mo = e.date.slice(0,7);
+    if(!map[mo]) map[mo] = {total:0, count:0};
+    map[mo].total += e.count; map[mo].count += 1;
+  });
+  return map;
+}
+
+/* ---------------- Hero bibs ---------------- */
+function renderBibs(){
+  let bibs;
+  if(yearState.mode === "all"){
+    const wedEvents = D.events.filter(e=>e.day==="wed");
+    const wedAvgAllTime = wedEvents.length ? Math.round(wedEvents.reduce((s,e)=>s+e.count,0)/wedEvents.length) : 0;
+    bibs = [
+      {label:"Roster", value:M.fmtInt(D.meta.memberCount), hero:true},
+      {label:"Active Members", value:M.fmtInt(D.meta.activeMembers)},
+      {label:"Events Logged", value:M.fmtInt(D.meta.eventCount)},
+      {label:"Total Check-ins", value:M.fmtInt(D.meta.totalCheckIns)},
+      {label:"Net After Fees", value:M.fmtEur(D.meta.totalNet)},
+      {label:"Avg Runners × Wed Bootcamp", value:M.fmtInt(wedAvgAllTime)},
+    ];
+  } else {
+    const s = metricsForYear(yearState.year);
+    bibs = [
+      {label:"Roster (to date)", value:M.fmtInt(s.roster), hero:true, delta:deltaHtml(s.roster, s.rosterPrev)},
+      {label:`New Members (${yearState.year})`, value:M.fmtInt(s.newMembers), delta:deltaHtml(s.newMembers, s.newMembersPrev)},
+      {label:"Events Logged", value:M.fmtInt(s.events), delta:deltaHtml(s.events, s.eventsPrev)},
+      {label:"Check-ins", value:M.fmtInt(s.checkIns), delta:deltaHtml(s.checkIns, s.checkInsPrev)},
+      {label:"Net After Fees", value:M.fmtEur(s.net), delta:deltaHtml(s.net, s.netPrev)},
+      {label:"Avg Runners × Wed Bootcamp", value:M.fmtInt(s.wedAvg), delta:deltaHtml(s.wedAvg, s.wedAvgPrev)},
+    ];
+  }
+  const c = document.getElementById("bibs");
+  c.innerHTML = bibs.map((b,i)=>`
+    <div class="bib ${b.hero?"hero":""}">
+      <span class="tag">${String(i+1).padStart(3,"0")}</span>
+      <div class="val">${b.value}</div>
+      <div class="lbl">${b.label}</div>
+      ${b.delta||""}
+    </div>
+  `).join("");
+  document.getElementById("metaRange").textContent =
+    `${M.fmtDate(D.meta.firstEventDate)} → ${M.fmtDate(D.meta.lastEventDate)}`;
+  document.getElementById("genTime").textContent =
+    "Generated " + new Date(D.meta.generated).toLocaleString("en-GB", {dateStyle:"medium", timeStyle:"short"});
+}
+
+/* ---------------- Year bar ---------------- */
+function renderYearBar(){
+  const bar = document.getElementById("yearBar");
+  const chips = [["all","All time"], ...D.years.map(y=>[y,y])];
+  bar.innerHTML = chips.map(([val,label])=>
+    `<button class="year-chip ${ (yearState.mode==="all"?"all":yearState.year)===val ? "active":"" }" data-year="${val}">${label}</button>`
+  ).join("") + `<button class="compare-toggle ${yearState.compare?"on":""}" id="compareToggle"><span class="box"></span>Compare years</button>`;
+
+  bar.querySelectorAll(".year-chip").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const val = btn.dataset.year;
+      yearState.mode = val === "all" ? "all" : "year";
+      if(val !== "all") yearState.year = val;
+      renderAll();
+    });
+  });
+  document.getElementById("compareToggle").addEventListener("click", ()=>{
+    yearState.compare = !yearState.compare;
+    renderAll();
+  });
+}
+
+/* ---------------- Charts ---------------- */
+function renderCharts(){
+  const yr = yearState.mode==="year" ? yearState.year : null;
+  const yrTxt = yr ? `, ${yr}` : ", all-time";
+
+  // ---- HERO: Average check-ins per event, Wed vs Mon vs Special — the
+  // metric marketing/captains actually want (raw totals just favor Wed,
+  // since it happens ~4x as often as Mon). Checkboxes double as the legend.
+  renderWeekdayFilterBar();
+  const attendSub = document.getElementById("attendSub");
+  const attendYearLegend = document.getElementById("attendYearLegend");
+  const checkedCats = ["wed","mon","special"].filter(c=>weekdayChecks[c]);
+  if(yearState.compare){
+    const activeCats = new Set(checkedCats);
+    const map = {};
+    D.events.forEach(e=>{
+      if(!activeCats.has(e.day)) return;
+      if(!map[e.date.slice(0,7)]) map[e.date.slice(0,7)] = {total:0, count:0};
+      map[e.date.slice(0,7)].total += e.count; map[e.date.slice(0,7)].count += 1;
+    });
+    const rows = Object.entries(map).map(([month,v])=>({month, avg: v.total/v.count}));
+    const byYear = monthlySeriesByYear(rows, r=>Math.round(r.avg));
+    const shownYears = D.years.filter(y=>yearCompareChecks[y]);
+    M.renderMultiLineChart(document.getElementById("attendChart"),
+      shownYears.map(y=>({label:y, color:YEAR_COLORS[y], points:byYear[y]})));
+    attendSub.textContent = `Avg check-ins per event, Jan–Dec, one line per year`;
+    renderYearCompareLegend(attendYearLegend);
+  } else {
+    const months = yr ? ALL_MONTHS.filter(m=>m.slice(0,4)===yr) : ALL_MONTHS;
+    const seriesList = checkedCats.map(cat=>{
+      const totals = categoryMonthlyTotals(cat);
+      const points = months.map(mo => totals[mo] ? Math.round(totals[mo].total/totals[mo].count) : null);
+      return {label: WEEKDAY_LABELS[cat], color: WEEKDAY_COLORS[cat], points};
+    });
+    M.renderTimelineMultiLineChart(document.getElementById("attendChart"), months, seriesList);
+    attendSub.textContent = `Average check-ins per event, by weekday${yrTxt}`;
+    attendYearLegend.innerHTML = "";
+  }
+
+
+  // ---- Revenue by month — legend doubles as a type filter (click to toggle)
+  const revSub = document.getElementById("revSub");
+  const activeTypes = new Set(REV_TYPES.filter(t=>revTypeState[t]));
+  renderRevLegend();
+  if(yearState.compare){
+    const rows = revenueRowsForTypes(activeTypes);
+    const byYear = monthlySeriesByYear(rows, r=>r.amount);
+    M.renderMultiLineChart(document.getElementById("revChart"),
+      D.years.map(y=>({label:y, color:YEAR_COLORS[y], points:byYear[y]})),
+      {fmt:v=>"€"+M.fmtInt(v)});
+    revSub.textContent = `Gross revenue, Jan–Dec, one line per year`;
+  } else {
+    let rows = revenueRowsForTypes(activeTypes);
+    if(yr) rows = rows.filter(d=>d.month.slice(0,4)===yr);
+    const revData = rows.map(d=>{
+      const row = {label:M.monthLabel(d.month)};
+      REV_TYPES.forEach(k=> row[k] = d.byType[k]||0);
+      return row;
+    });
+    M.renderStackedBarChart(document.getElementById("revChart"), revData, REV_TYPES, REV_TYPES.map(k=>REV_COLORS[k]));
+    revSub.textContent = `Gross payment volume by type${yrTxt}`;
+  }
+
+  const statusColors = {active:"var(--good)", past_due:"var(--warning)", canceled_unpaid:"var(--critical)"};
+  const statusOrder = ["active","past_due","canceled_unpaid"];
+  const statusSlices = statusOrder.filter(s=>D.statusCounts[s]).map(s=>({
+    label: statusLabel(s), value: D.statusCounts[s], color: statusColors[s]
+  }));
+  M.renderDonut(document.getElementById("statusChart"), statusSlices, {centerLabel:"SUBSCRIBERS"});
+
+  const eventsScoped = yr ? D.events.filter(e=>e.date.slice(0,4)===yr) : D.events;
+  M.renderLeaderboard(document.getElementById("topEvents"),
+    [...eventsScoped].sort((a,b)=>b.count-a.count).slice(0,10).map(e=>({label:e.name, value:e.count})),
+    {color:"var(--c5)"});
+  document.getElementById("topEventsSub").textContent = `By check-ins${yrTxt}`;
+
+  const attendeesSrc = yr ? (D.topAttendeesByYear[yr]||[]) : D.topAttendeesFromLog;
+  M.renderLeaderboard(document.getElementById("topAttendees"),
+    attendeesSrc.slice(0,10).map(a=>({label:a.name, value:a.count})),
+    {color:"var(--hivis)"});
+  document.getElementById("topAttendeesSub").textContent = `By logged check-ins${yrTxt}`;
+
+  const paymentsScoped = yr ? D.payments.filter(p=>p.date && p.date.slice(0,4)===yr) : D.payments;
+  const payerTotals = {};
+  paymentsScoped.forEach(p=>{
+    const key = p.payer || p.email || "unknown";
+    payerTotals[key] = (payerTotals[key]||0) + p.amount;
+  });
+  const topPayersScoped = Object.entries(payerTotals).sort((a,b)=>b[1]-a[1]).slice(0,10)
+    .map(([name,amount])=>({label:name, value:amount}));
+  M.renderLeaderboard(document.getElementById("topPayers"), topPayersScoped,
+    {color:"var(--c4)", fmt:M.fmtEur});
+  document.getElementById("topPayersSub").textContent = `By total contributed${yrTxt}`;
+
+  renderCaptainPanels(eventsScoped, yr);
+  renderNewMembersChart(yr, yrTxt);
+}
+
+function renderNewMembersChart(yr, yrTxt){
+  const sub = document.getElementById("newMembersSub");
+  const legend = document.getElementById("newMembersYearLegend");
+  if(yearState.compare){
+    const byYear = monthlySeriesByYear(D.memberGrowth, r=>r.joined);
+    const shownYears = D.years.filter(y=>yearCompareChecks[y]);
+    M.renderMultiLineChart(document.getElementById("newMembersChart"),
+      shownYears.map(y=>({label:y, color:YEAR_COLORS[y], points:byYear[y]})));
+    sub.textContent = "New joins, Jan–Dec, one line per year";
+    renderYearCompareLegend(legend);
+  } else {
+    const rows = yr ? D.memberGrowth.filter(d=>d.month.slice(0,4)===yr) : D.memberGrowth;
+    M.renderBarChart(document.getElementById("newMembersChart"),
+      rows.map(d=>({label:M.monthLabel(d.month), value:d.joined})),
+      {color:"var(--c2)", metricLabel:"New members"});
+    sub.textContent = `New joins per month${yrTxt}`;
+    legend.innerHTML = "";
+  }
+}
+
+function renderYearCompareLegend(container){
+  container.innerHTML = D.years.map(y=>{
+    const on = yearCompareChecks[y];
+    return `<button class="legend-toggle ${on?"":"off"}" data-year="${y}">
+      <span class="sw" style="background:${YEAR_COLORS[y]}"></span>${y}
+    </button>`;
+  }).join("");
+  container.querySelectorAll(".legend-toggle").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const y = btn.dataset.year;
+      const activeCount = D.years.filter(k=>yearCompareChecks[k]).length;
+      if(yearCompareChecks[y] && activeCount<=1) return; // keep at least one year on
+      yearCompareChecks[y] = !yearCompareChecks[y];
+      renderCharts();
+    });
+  });
+}
+
+function renderWeekdayFilterBar(){
+  const bar = document.getElementById("weekdayFilterBar");
+  if(!bar) return;
+  const cats = ["wed","mon","special"];
+  bar.innerHTML = cats.map(c=>{
+    const on = weekdayChecks[c];
+    return `<button class="legend-toggle ${on?"":"off"}" data-cat="${c}">
+      <span class="sw" style="background:${WEEKDAY_COLORS[c]}"></span>${WEEKDAY_LABELS[c]}
+    </button>`;
+  }).join("");
+  bar.querySelectorAll(".legend-toggle").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const c = btn.dataset.cat;
+      const activeCount = cats.filter(k=>weekdayChecks[k]).length;
+      if(weekdayChecks[c] && activeCount<=1) return; // keep at least one category on
+      weekdayChecks[c] = !weekdayChecks[c];
+      renderCharts();
+    });
+  });
+}
+
+function renderRevLegend(){
+  const legend = document.getElementById("revLegend");
+  legend.innerHTML = REV_TYPES.map(t=>{
+    const on = revTypeState[t];
+    return `<button class="legend-toggle ${on?"":"off"}" data-type="${t}">
+      <span class="sw" style="background:${REV_COLORS[t]}"></span>${t}
+    </button>`;
+  }).join("");
+  legend.querySelectorAll(".legend-toggle").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const t = btn.dataset.type;
+      const activeCount = REV_TYPES.filter(k=>revTypeState[k]).length;
+      if(revTypeState[t] && activeCount<=1) return; // keep at least one type on
+      revTypeState[t] = !revTypeState[t];
+      renderCharts();
+    });
+  });
+}
+
+/* ---------------- Captain-oriented panels ---------------- */
+function renderCaptainPanels(eventsScoped, yr){
+  M.renderLeaderboard(document.getElementById("topHosts"),
+    D.topHosts.slice(0,10).map(h=>({label:h.name, value:h.count})),
+    {color:"var(--c7)"});
+
+  // Classify by actual day of week, not by name keyword — the club runs
+  // two fixed weekly slots (Wed bootcamp, Mon chill run); everything else
+  // is a one-off/special. Far more reliable than matching event titles.
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const cats = [
+    {key:"wed", label:"Wednesday Bootcamp", color:"var(--c1)"},
+    {key:"mon", label:"Monday Chill Run", color:"var(--c5)"},
+    {key:"special", label:"Special / other days", color:"var(--c6)"},
+  ];
+  const totals = cats.map(c=>({label:c.label, value:0, color:c.color, events:0}));
+  eventsScoped.forEach(e=>{
+    const w = DOW[new Date(e.date+"T12:00:00Z").getUTCDay()];
+    const idx = w==="Wed" ? 0 : w==="Mon" ? 1 : 2;
+    totals[idx].value += e.count;
+    totals[idx].events += 1;
+  });
+  M.renderLeaderboard(document.getElementById("eventMix"), totals);
+  document.getElementById("eventMixSub").textContent = yr ? `Check-ins by weekday, ${yr}` : "Check-ins by weekday, all-time";
+}
+
+/* ---------------- Monthly summary rows (merges the 3 monthly series) ---------------- */
+const monthlyRows = (()=>{
+  const map = {};
+  const get = m => (map[m] = map[m] || {month:m, newMembers:0, events:0, checkins:0, gross:0, net:0, fees:0});
+  D.memberGrowth.forEach(r=>{ get(r.month).newMembers = r.joined; });
+  D.attendanceByMonth.forEach(r=>{ const row=get(r.month); row.events = r.events; row.checkins = r.attendees; });
+  D.revenueByMonth.forEach(r=>{ const row=get(r.month); row.gross = r.amount; row.net = r.net; row.fees = r.fees; });
+  return Object.values(map).sort((a,b)=>a.month.localeCompare(b.month));
+})();
+
+/* ---------------- Tabs / filter / table ---------------- */
+const TABS = {
+  members: {
+    data: D.members,
+    columns: [
+      {key:"n", label:"Name", primary:true},
+      {key:"e", label:"Email"},
+      {key:"status", label:"Subscription", render:v=>pill("status", v||"none", v?statusLabel(v):"not a subscriber")},
+      {key:"tier", label:"Paid Plan", render:v=>pill("tier", v||"none", v||"—")},
+      {key:"since", label:"Member Since", num:true, render:v=>M.fmtDate(v)},
+      {key:"last", label:"Last Active", num:true, render:v=>M.fmtDate(v)},
+      {key:"ea", label:"Events (roster)", num:true},
+      {key:"inactive", label:"Inactive", render:v=>v?"Yes":"No"},
+      {key:"inv", label:"Invited By"},
+    ],
+    search: (row,q) => (row.n+" "+row.e).toLowerCase().includes(q),
+    filters: [
+      {key:"status", label:"Subscription", options: ()=>uniqueVals(D.members,"status",true)},
+      {key:"tier", label:"Paid Plan", options: ()=>uniqueVals(D.members,"tier",true)},
+      {key:"inactive", label:"Activity", options: ()=>[["false","Active"],["true","Inactive"]], match:(row,v)=> String(row.inactive)===v},
+    ],
+    defaultSort:{key:"since", dir:"desc"},
+  },
+  payments: {
+    data: D.payments,
+    columns: [
+      {key:"payer", label:"Payer", primary:true},
+      {key:"email", label:"Email"},
+      {key:"date", label:"Date", num:true, render:v=>M.fmtDate(v)},
+      {key:"type", label:"Type", render:v=>pill("type", v||"other", v||"other")},
+      {key:"plan", label:"Plan"},
+      {key:"amount", label:"Gross", num:true, render:v=>M.fmtEur2(v)},
+      {key:"fees", label:"Fees", num:true, render:v=>M.fmtEur2(v)},
+      {key:"net", label:"Net", num:true, render:v=>M.fmtEur2(v)},
+      {key:"event", label:"Event"},
+    ],
+    search: (row,q) => (row.payer+" "+row.email+" "+row.event).toLowerCase().includes(q),
+    filters: [
+      {key:"type", label:"Type", options: ()=>uniqueVals(D.payments,"type",true)},
+      {key:"plan", label:"Plan", options: ()=>uniqueVals(D.payments,"plan",true)},
+    ],
+    defaultSort:{key:"date", dir:"desc"},
+  },
+  events: {
+    data: D.events,
+    columns: [
+      {key:"name", label:"Event", primary:true},
+      {key:"date", label:"Date", num:true, render:v=>M.fmtDate(v)},
+      {key:"day", label:"Day", render:v=>WEEKDAY_LABELS[v]},
+      {key:"count", label:"Check-ins", num:true},
+    ],
+    search: (row,q) => row.name.toLowerCase().includes(q),
+    filters: [
+      {key:"day", label:"Day", options: ()=>Object.entries(WEEKDAY_LABELS).map(([v,l])=>[v,l])},
+    ],
+    defaultSort:{key:"date", dir:"desc"},
+  },
+  monthly: {
+    data: monthlyRows,
+    columns: [
+      {key:"month", label:"Month", primary:true, render:v=>M.monthLabel(v)},
+      {key:"newMembers", label:"New Members", num:true},
+      {key:"events", label:"Events", num:true},
+      {key:"checkins", label:"Check-ins", num:true},
+      {key:"gross", label:"Gross", num:true, render:v=>M.fmtEur2(v)},
+      {key:"fees", label:"Fees", num:true, render:v=>M.fmtEur2(v)},
+      {key:"net", label:"Net", num:true, render:v=>M.fmtEur2(v)},
+    ],
+    search: (row,q) => M.monthLabel(row.month).toLowerCase().includes(q),
+    filters: [],
+    defaultSort:{key:"month", dir:"desc"},
+  },
+};
+
+function statusLabel(v){
+  if(v === "canceled_unpaid") return "canceled";
+  return v.replace(/_/g," ");
+}
+
+function uniqueVals(arr, key, withNone){
+  const s = new Set();
+  arr.forEach(r => s.add(r[key] || (withNone?"":"")));
+  const vals = [...s].filter(v=>v!=="").sort();
+  const out = vals.map(v=>[v, key==="status" ? statusLabel(v) : v.replace(/_/g," ")]);
+  if(withNone && s.has("")) out.push(["", "(none)"]);
+  return out;
+}
+
+function pill(kind, key, label){
+  const cls = kind+"-"+(key||"none").replace(/\s/g,"_");
+  return `<span class="pill ${cls}"><span class="dot"></span>${M.escapeHtml(label)}</span>`;
+}
+
+const BATCH_SIZE = 500;
+let state = {
+  tab: "members",
+  search: "",
+  filters: {},
+  sortKey: null,
+  sortDir: "desc",
+  visibleCount: BATCH_SIZE,
+};
+
+function switchTab(tab){
+  state = {tab, search:"", filters:{}, sortKey: TABS[tab].defaultSort.key, sortDir: TABS[tab].defaultSort.dir, visibleCount: BATCH_SIZE};
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  renderFilterBar();
+  renderTable();
+}
+
+function renderFilterBar(){
+  const cfg = TABS[state.tab];
+  const bar = document.getElementById("filterBar");
+  bar.innerHTML = "";
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search " + state.tab + "…";
+  search.value = state.search;
+  search.addEventListener("input", ()=>{ state.search = search.value.trim().toLowerCase(); state.visibleCount = BATCH_SIZE; renderTable(); });
+  bar.appendChild(search);
+
+  cfg.filters.forEach(f=>{
+    const sel = document.createElement("select");
+    const optAll = document.createElement("option");
+    optAll.value = ""; optAll.textContent = f.label + ": All";
+    sel.appendChild(optAll);
+    f.options().forEach(([val,label])=>{
+      const o = document.createElement("option");
+      o.value = val; o.textContent = label;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", ()=>{ state.filters[f.key] = sel.value; state.visibleCount = BATCH_SIZE; renderTable(); });
+    bar.appendChild(sel);
+  });
+
+  const clear = document.createElement("button");
+  clear.className = "btn-clear";
+  clear.textContent = "Clear filters";
+  clear.addEventListener("click", ()=>{ switchTab(state.tab); });
+  bar.appendChild(clear);
+
+  const count = document.createElement("span");
+  count.className = "count-pill";
+  count.id = "countPill";
+  bar.appendChild(count);
+}
+
+function getFiltered(){
+  // Deliberately NOT scoped by the year chip — that governs the charts/bibs
+  // overview only. The tables below are the full searchable roster/ledger
+  // at all times; search and sort always operate over every row.
+  const cfg = TABS[state.tab];
+  let rows = cfg.data;
+  if(state.search) rows = rows.filter(r=>cfg.search(r, state.search));
+  cfg.filters.forEach(f=>{
+    const v = state.filters[f.key];
+    if(v===undefined || v==="") return;
+    if(f.match) rows = rows.filter(r=>f.match(r,v));
+    else rows = rows.filter(r=>(r[f.key]||"")===v);
+  });
+  return rows;
+}
+
+function renderTable(){
+  const cfg = TABS[state.tab];
+  let rows = getFiltered();
+
+  if(state.sortKey){
+    const key = state.sortKey, dir = state.sortDir === "asc" ? 1 : -1;
+    rows = [...rows].sort((a,b)=>{
+      let av = a[key], bv = b[key];
+      if(av===null||av===undefined) av = "";
+      if(bv===null||bv===undefined) bv = "";
+      if(typeof av === "number" && typeof bv === "number") return (av-bv)*dir;
+      return String(av).localeCompare(String(bv)) * dir;
+    });
+  }
+
+  const total = rows.length;
+  const pageRows = rows.slice(0, state.visibleCount); // rendered in batches — full DOM render of thousands of rows was slow
+
+  const table = document.getElementById("dataTable");
+  const thead = table.querySelector("thead");
+  const tbody = table.querySelector("tbody");
+
+  thead.innerHTML = "<tr>" + cfg.columns.map(c=>{
+    const active = c.key === state.sortKey;
+    const arrow = active ? (state.sortDir==="asc"?"▲":"▼") : "";
+    return `<th data-key="${c.key}">${c.label}${active?`<span class="arrow">${arrow}</span>`:""}</th>`;
+  }).join("") + "</tr>";
+  thead.querySelectorAll("th").forEach(th=>{
+    th.addEventListener("click", ()=>{
+      const key = th.dataset.key;
+      if(state.sortKey === key) state.sortDir = state.sortDir==="asc"?"desc":"asc";
+      else { state.sortKey = key; state.sortDir = "desc"; }
+      state.visibleCount = BATCH_SIZE;
+      renderTable();
+    });
+  });
+
+  if(pageRows.length === 0){
+    tbody.innerHTML = `<tr><td colspan="${cfg.columns.length}"><div class="empty-state">No rows match your filters.</div></td></tr>`;
+  } else {
+    tbody.innerHTML = pageRows.map(row=>{
+      return "<tr>" + cfg.columns.map(c=>{
+        const v = row[c.key];
+        const content = c.render ? c.render(v, row) : (v===null||v===undefined||v==="" ? "—" : M.escapeHtml(String(v)));
+        const cls = (c.primary?"primary ":"") + (c.num?"num":"");
+        return `<td class="${cls}">${content}</td>`;
+      }).join("") + "</tr>";
+    }).join("");
+  }
+
+  const countPill = document.getElementById("countPill");
+  if(countPill) countPill.textContent = `Showing ${M.fmtInt(pageRows.length)} of ${M.fmtInt(total)} matching (${M.fmtInt(cfg.data.length)} total) rows`;
+
+  const loadMore = document.getElementById("loadMore");
+  if(total > state.visibleCount){
+    loadMore.style.display = "";
+    loadMore.textContent = `Load ${M.fmtInt(Math.min(BATCH_SIZE, total-state.visibleCount))} more (${M.fmtInt(total-state.visibleCount)} remaining)`;
+  } else {
+    loadMore.style.display = "none";
+  }
+}
+
+function renderAll(){
+  renderYearBar();
+  renderBibs();
+  renderCharts();
+  renderTable();
+}
+
+function init(){
+  renderYearBar();
+  renderBibs();
+  renderCharts();
+  document.querySelectorAll(".tab-btn").forEach(b=>{
+    b.addEventListener("click", ()=>switchTab(b.dataset.tab));
+  });
+  document.getElementById("loadMore").addEventListener("click", ()=>{
+    state.visibleCount += BATCH_SIZE;
+    renderTable();
+  });
+  switchTab("members");
+}
+
+document.addEventListener("DOMContentLoaded", init);
+})();
+
+</script>
+</body>
+</html>

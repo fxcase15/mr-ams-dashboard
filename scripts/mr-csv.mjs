@@ -1,0 +1,16 @@
+// Minimal RFC-4180 CSV parser shared by the MR dashboard scripts.
+export function parseCSV(t) {
+  const rows = []
+  let row = [], f = '', q = false
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]
+    if (q) {
+      if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++ } else q = false } else f += c
+    } else if (c === '"') q = true
+    else if (c === ',') { row.push(f); f = '' }
+    else if (c === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = '' }
+    else f += c
+  }
+  if (f || row.length) { row.push(f.replace(/\r$/, '')); rows.push(row) }
+  return rows.filter(r => r.length > 1 || r[0] !== '')
+}

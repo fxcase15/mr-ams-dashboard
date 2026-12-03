@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>MR AMS Wrapped 2026</title>
+<style>
+:root{--ink:#0b0b12;--paper:#fffdf5;--lime:#d4ff3f;--pink:#ff4fa3;--blue:#2f5bff;--orange:#ff7a1a;--violet:#7b3cff;--teal:#00c2a8;--red:#ff3b3b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--paper);font-family:"Segoe UI Black","Arial Black","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.stage{position:fixed;inset:0;display:grid;place-items:center}
+/* the card is always 9:16 and scales to the screen; all sizes are in card units (1u = 1/1080 of width) */
+.card{--u:calc(min(100vw, 100vh * 9 / 16) / 1080);width:calc(1080 * var(--u));height:calc(1920 * var(--u));position:relative;overflow:hidden;border-radius:calc(28 * var(--u));display:none;isolation:isolate}
+.card.on{display:block}
+body.export .card{border-radius:0}
+.bars{position:absolute;top:calc(28*var(--u));left:calc(40*var(--u));right:calc(40*var(--u));display:flex;gap:calc(10*var(--u));z-index:20}
+.bars i{flex:1;height:calc(8*var(--u));border-radius:9px;background:rgba(255,255,255,.35);overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:#fff}
+.bars i.done b{width:100%}
+.bars i.now b{animation:fill 7s linear forwards}
+@keyframes fill{to{width:100%}}
+body.export .bars{display:none}
+.brand{position:absolute;top:calc(70*var(--u));left:calc(70*var(--u));font-size:calc(34*var(--u));letter-spacing:.06em;text-transform:uppercase;z-index:5;opacity:.9}
+.foot{position:absolute;bottom:calc(60*var(--u));left:calc(70*var(--u));right:calc(70*var(--u));display:flex;justify-content:space-between;font-family:"Segoe UI",Arial,sans-serif;font-weight:600;font-size:calc(28*var(--u));opacity:.8;z-index:5}
+.pad{position:absolute;inset:calc(170*var(--u)) calc(70*var(--u)) calc(150*var(--u));display:flex;flex-direction:column;z-index:4}
+.kick{font-size:calc(52*var(--u));line-height:1.05;letter-spacing:-.01em}
+.huge{font-size:calc(300*var(--u));line-height:.85;letter-spacing:-.05em}
+.big{font-size:calc(130*var(--u));line-height:.92;letter-spacing:-.035em}
+.mid{font-size:calc(76*var(--u));line-height:.98;letter-spacing:-.02em}
+.small{font-family:"Segoe UI",Arial,sans-serif;font-weight:600;font-size:calc(36*var(--u));line-height:1.3}
+.grow{flex:1}
+.blob{position:absolute;border-radius:50%;z-index:1;filter:saturate(1.1)}
+.photo{position:absolute;z-index:2;object-fit:cover;background:rgba(0,0,0,.15)}
+.photo[hidden]{display:none}
+/* top list (like "your top songs") */
+.list{display:flex;flex-direction:column;gap:calc(26*var(--u));margin-top:calc(40*var(--u))}
+.row{display:grid;grid-template-columns:calc(90*var(--u)) 1fr auto;align-items:center;gap:calc(24*var(--u))}
+.row .n{font-size:calc(80*var(--u));letter-spacing:-.04em}
+.row .t{font-size:calc(44*var(--u));line-height:1.05}
+.row .t small{display:block;font-family:"Segoe UI",Arial,sans-serif;font-weight:600;font-size:calc(28*var(--u));opacity:.75;margin-top:calc(6*var(--u))}
+.row .c{font-size:calc(48*var(--u))}
+.months{display:flex;align-items:flex-end;gap:calc(14*var(--u));height:calc(620*var(--u));margin-top:calc(30*var(--u))}
+.months div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:calc(10*var(--u))}
+.months b{display:block;width:100%;border-radius:calc(14*var(--u)) calc(14*var(--u)) 0 0;background:currentColor;opacity:.35}
+.months div.max b{opacity:1}
+.months span{font-family:"Segoe UI",Arial,sans-serif;font-weight:700;font-size:calc(26*var(--u))}
+.chips{display:flex;flex-wrap:wrap;gap:calc(16*var(--u));margin-top:calc(36*var(--u))}
+.chips span{border:calc(4*var(--u)) solid currentColor;border-radius:999px;padding:calc(12*var(--u)) calc(26*var(--u));font-size:calc(36*var(--u))}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:calc(26*var(--u));margin-top:calc(40*var(--u))}
+.tile{border-radius:calc(30*var(--u));padding:calc(36*var(--u));display:flex;flex-direction:column;gap:calc(10*var(--u))}
+.nav{position:fixed;inset:0;display:grid;grid-template-columns:1fr 2fr;z-index:30}
+body.export .nav{display:none}
+.hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:600 12px "Segoe UI",Arial;opacity:.45;z-index:31;pointer-events:none}
+body.export .hint{display:none}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<div class="nav"><div id="prev"></div><div id="next"></div></div>
+<div class="hint">tap ▸ next · ◂ back · ← → keys</div>
+<script>
+const fmt = n => n.toLocaleString('en-US')
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+const day = iso => { const d = new Date(iso + 'T12:00:00Z'); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] }
+const clean = s => s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/\s+/g, ' ').replace(/\s*[-|]\s*$/, '').trim()
+// optional local photos: wrapped/photos/<id>.jpg (gitignored, only on the media team's machine)
+const photo = (id, css) => `<img class="photo" src="photos/${id}.jpg" style="${css}" onerror="this.hidden=true" alt="">`
+const shell = (bg, fg, inner, extra = '') => ({ bg, fg, html: `${extra}<div class="brand">Midnight Runners · AMS</div>${inner}<div class="foot"><span>MR AMS Wrapped ${D.year}</span><span>Midnight Runners Amsterdam</span></div>` })
+
+let D, cards = [], cur = 0
+(window.WRAPPED_DATA ? Promise.resolve(window.WRAPPED_DATA) : fetch('data.json').then(r => r.json())).then(d => { D = d; build(); start() })
+
+function build () {
+  const u = 'var(--u)'
+  const maxM = Math.max(...Object.values(D.months))
+  const monthKeys = Object.keys(D.months).sort()
+  const bestM = monthKeys.find(k => D.months[k] === maxM)
+  const marathon = Object.fromEntries(D.marathon.map(e => [/shake/i.test(e.name) ? 'shake' : /cheer/i.test(e.name) ? 'cheer' : /after/i.test(e.name) ? 'after' : 'weekend', e.count]))
+  cards = [
+    shell('var(--ink)', 'var(--lime)', `
+      <div class="pad"><div class="grow"></div>
+        <div class="kick" style="color:#fff">Your year in running is ready.</div>
+        <div class="huge" style="margin-top:calc(30*${u})">MR<br>AMS<br>${D.year}</div>
+        <div class="mid" style="color:#fff;margin-top:calc(40*${u})">Wrapped.</div>
+      </div>`,
+      `<div class="blob" style="width:calc(900*${u});height:calc(900*${u});background:var(--violet);right:calc(-300*${u});top:calc(-200*${u})"></div>
+       <div class="blob" style="width:calc(520*${u});height:calc(520*${u});background:var(--pink);left:calc(-160*${u});top:calc(420*${u})"></div>
+       ${photo('intro', `inset:0;width:100%;height:100%;opacity:.45;mix-blend-mode:luminosity`)}`),
+
+    shell('var(--lime)', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">This year you kept showing up.</div><div class="grow"></div>
+        <div class="huge">${fmt(D.checkins)}</div>
+        <div class="mid" style="margin-top:calc(20*${u})">check-ins</div>
+        <div class="small" style="margin-top:calc(40*${u})">across ${D.runs} runs, Monday long runs and Wednesday bootcamps, Pride, rooftops and marathon nights.</div>
+      </div>`,
+      `<div class="blob" style="width:calc(700*${u});height:calc(700*${u});background:var(--ink);right:calc(-300*${u});top:calc(560*${u})"></div>`),
+
+    shell('var(--pink)', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">Different faces at the start line:</div>
+        <div class="huge" style="margin-top:calc(40*${u})">${fmt(D.uniqueRunners)}</div>
+        <div class="mid">runners</div><div class="grow"></div>
+        <div class="tile" style="background:var(--ink);color:var(--pink)">
+          <div class="big">${fmt(D.firstTimers)}</div>
+          <div class="small" style="color:#fff">of them ran with MR Amsterdam for the very first time.</div>
+        </div>
+      </div>`, photo('runners', `right:calc(-120*${u});top:calc(640*${u});width:calc(560*${u});height:calc(560*${u});border-radius:50%`)),
+
+    shell('var(--blue)', '#fff', `
+      <div class="pad">
+        <div class="kick">Together you ran at least</div>
+        <div class="huge" style="margin-top:calc(40*${u});color:var(--lime)">${fmt(D.kmAtLeast)}</div>
+        <div class="mid">kilometres</div><div class="grow"></div>
+        <div class="big" style="font-size:calc(96*${u})">That's further than Amsterdam to Sydney. 🦘</div>
+        <div class="small" style="margin-top:calc(24*${u});opacity:.8">Counting only runs with the distance in the name. The real number is bigger.</div>
+      </div>`),
+
+    shell('var(--ink)', '#fff', `
+      <div class="pad">
+        <div class="kick" style="color:var(--lime)">Your top runs of ${D.year}</div>
+        <div class="list">${D.topEvents.map((e, i) => `
+          <div class="row"><div class="n" style="color:${i ? '#fff' : 'var(--lime)'}">${i + 1}</div>
+            <div class="t">${clean(e.name)}<small>${day(e.date)}</small></div>
+            <div class="c" style="color:var(--lime)">${e.count}</div></div>`).join('')}
+        </div><div class="grow"></div>
+        <div class="small" style="opacity:.75">runners checked in on Heylo</div>
+      </div>`, photo('top', `left:0;right:0;bottom:0;width:100%;height:calc(560*${u});opacity:.5;-webkit-mask-image:linear-gradient(transparent,#000)`)),
+
+    shell('var(--orange)', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">Your top genre was</div>
+        <div class="big" style="margin-top:calc(30*${u})">Wednesday<br>Bootcamp.</div>
+        <div class="split">
+          <div class="tile" style="background:var(--ink);color:var(--orange)"><div class="big">${D.wednesday.avg}</div><div class="small" style="color:#fff">runners on an average Wednesday · ${D.wednesday.sessions} sessions</div></div>
+          <div class="tile" style="background:rgba(11,11,18,.12)"><div class="big">${D.monday.avg}</div><div class="small">loyal souls on a Monday long run · ${D.monday.sessions} sessions</div></div>
+        </div><div class="grow"></div>
+        <div class="mid">Rain, wind or Dutch winter. Every single week.</div>
+      </div>`),
+
+    shell('var(--violet)', '#fff', `
+      <div class="pad">
+        <div class="kick">Your biggest month was</div>
+        <div class="huge" style="margin-top:calc(20*${u});color:var(--lime);font-size:calc(250*${u})">${MONTHS[+bestM - 1]}.</div>
+        <div class="small">${fmt(maxM)} check-ins. Marathon month did that.</div>
+        <div class="grow"></div>
+        <div class="months" style="color:var(--lime)">${monthKeys.map(k => `<div class="${k === bestM ? 'max' : ''}"><b style="height:${Math.round(D.months[k] / maxM * 100)}%"></b><span style="color:#fff">${MONTHS[+k - 1][0]}</span></div>`).join('')}</div>
+      </div>`),
+
+    shell('var(--ink)', '#fff', `
+      <div class="pad">
+        <div class="kick" style="color:var(--orange)">Amsterdam Marathon weekend</div>
+        <div class="huge" style="margin-top:calc(30*${u})">${marathon.shake || ''}</div>
+        <div class="mid">at the shakeout run</div><div class="grow"></div>
+        <div class="split">
+          <div class="tile" style="background:var(--orange);color:var(--ink)"><div class="big">${marathon.cheer || '–'}</div><div class="small">screaming at the cheer zone</div></div>
+          <div class="tile" style="background:var(--lime);color:var(--ink)"><div class="big">${marathon.after || '–'}</div><div class="small">at the afterparty (priorities)</div></div>
+        </div>
+      </div>`, photo('marathon', `right:calc(70*${u});top:calc(640*${u});width:calc(620*${u});height:calc(620*${u});border-radius:calc(40*${u});transform:rotate(6deg)`)),
+
+    shell('var(--teal)', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">Not just runs. Moments.</div>
+        <div class="huge" style="margin-top:calc(30*${u})">${D.specialOneOffs}</div>
+        <div class="mid">special events</div>
+        <div class="small" style="margin-top:calc(16*${u})">+ ${D.themedWednesdays} themed Wednesdays</div>
+        <div class="chips">${['🌈 World Pride','🎂 3rd Birthday','☀️ Rooftops','👻 Halloween','🎧 ADE','🩷 Pink Run','💜 Women\'s Day','💕 Valentine\'s','✨ Glow Run','🏅 Marathon','🍕 Pizza Run','🧦 Shirt drops'].map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="grow"></div>
+      </div>`),
+
+    shell('#1db954', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">Bootcamp on repeat 🎧</div>
+        <div class="small" style="margin-top:calc(14*${u})">The songs the captains played most at exercise stops</div>
+        <div class="list">${D.songs.bootcamp.map((s, i) => `
+          <div class="row"><div class="n">${i + 1}</div><div class="t">${s.title}<small>${s.artist}</small></div><div class="c"></div></div>`).join('')}
+        </div><div class="grow"></div>
+        <div class="mid">${D.songs.distinctTracks} different tracks. Zero skips.</div>
+      </div>`),
+
+    shell('var(--red)', '#fff', `
+      <div class="pad">
+        <div class="kick">The community's running anthem</div>
+        <div class="big" style="margin-top:calc(40*${u})">"${D.anthem.title}"</div>
+        <div class="small" style="margin-top:calc(14*${u})">the most-named favourite running song on Heylo</div>
+        <div class="grow"></div>
+        <div class="split">
+          <div class="tile" style="background:#fff;color:var(--red)"><div class="big">${D.anthem.technoHouse}</div><div class="small" style="color:var(--ink)">of you just said "techno" or "house"</div></div>
+          <div class="tile" style="background:var(--ink);color:var(--lime)"><div class="big">${D.hometowns}</div><div class="small" style="color:#fff">different hometowns, one Wednesday</div></div>
+        </div>
+      </div>`),
+
+    shell('var(--lime)', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">Your most loyal listeners, sorry, runners</div><div class="grow"></div>
+        <div class="row" style="grid-template-columns:auto 1fr"><div class="huge" style="font-size:calc(220*${u})">${D.loyal.tenPlus}</div><div class="mid">came 10+ times</div></div>
+        <div class="row" style="grid-template-columns:auto 1fr;margin-top:calc(30*${u})"><div class="huge" style="font-size:calc(220*${u})">${D.loyal.twentyPlus}</div><div class="mid">came 20+ times</div></div>
+        <div class="row" style="grid-template-columns:auto 1fr;margin-top:calc(30*${u})"><div class="huge" style="font-size:calc(220*${u})">${D.loyal.thirtyPlus}</div><div class="mid">came 30+ times 🫡</div></div>
+        <div class="grow"></div><div class="small">Captains not counted. They have to be there.</div>
+      </div>`),
+
+    shell('var(--blue)', '#fff', `
+      <div class="pad">
+        <div class="kick">The family grew.</div>
+        <div class="huge" style="margin-top:calc(40*${u});color:var(--lime)">+${fmt(D.newMembers)}</div>
+        <div class="mid">new members on Heylo</div><div class="grow"></div>
+        <div class="tile" style="background:var(--lime);color:var(--ink)"><div class="big">${fmt(D.newMembersWhoRan)}</div><div class="small">of them already laced up and came to a run</div></div>
+      </div>`, photo('family', `left:calc(-100*${u});bottom:calc(560*${u});width:calc(600*${u});height:calc(420*${u});border-radius:calc(40*${u});transform:rotate(-5deg)`)),
+
+    shell('var(--ink)', 'var(--lime)', `
+      <div class="pad"><div class="grow"></div>
+        <div class="mid" style="color:#fff">Thank you for every Monday, every Wednesday and every after-run drink.</div>
+        <div class="huge" style="margin-top:calc(50*${u});font-size:calc(230*${u})">See you<br>in ${+D.year + 1}.</div>
+        <div class="small" style="margin-top:calc(40*${u});color:#fff">Mondays · Wednesdays · Amsterdam</div>
+      </div>`,
+      `<div class="blob" style="width:calc(800*${u});height:calc(800*${u});background:var(--pink);left:calc(-280*${u});top:calc(-260*${u})"></div>
+       <div class="blob" style="width:calc(500*${u});height:calc(500*${u});background:var(--blue);right:calc(-140*${u});top:calc(380*${u})"></div>
+       ${photo('outro', `inset:0;width:100%;height:100%;opacity:.4;mix-blend-mode:luminosity`)}`),
+  ]
+  const stage = document.getElementById('stage')
+  stage.innerHTML = cards.map((c, i) => `<section class="card" style="background:${c.bg};color:${c.fg}"><div class="bars">${cards.map(() => '<i><b></b></i>').join('')}</div>${c.html}</section>`).join('')
+}
+
+let timer
+function show (i) {
+  cur = Math.max(0, Math.min(cards.length - 1, i))
+  document.querySelectorAll('.card').forEach((el, k) => {
+    el.classList.toggle('on', k === cur)
+    el.querySelectorAll('.bars i').forEach((b, j) => { b.className = j < cur ? 'done' : j === cur ? 'now' : '' })
+  })
+  clearTimeout(timer)
+  if (!document.body.classList.contains('export') && cur < cards.length - 1) timer = setTimeout(() => show(cur + 1), 7000)
+}
+function start () {
+  const q = new URLSearchParams(location.search)
+  if (q.has('export')) document.body.classList.add('export')
+  show(+(q.get('card') || 1) - 1)
+  document.getElementById('next').onclick = () => show(cur + 1)
+  document.getElementById('prev').onclick = () => show(cur - 1)
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1) })
+}
+</script>
+</body>
+</html>
