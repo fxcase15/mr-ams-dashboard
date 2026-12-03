@@ -49,6 +49,9 @@ const data = {
   newMembers: joined.length, newMembersWhoRan: joined.filter(r => +r[h.eventsAttended] > 0).length,
   anthem: { title: 'Eye of the Tiger', votes: tiger, songAnswers: songs.length, technoHouse },
   hometowns: towns.size,
+  captains: {
+    count: m.slice(1).filter(r => (/captain/i.test(r[h.roles] || '') || /captain|city lead/i.test(r[h.title] || '')) && (r[h.lastActive] || '').includes('/' + Y)).length,
+  },
   songs: JSON.parse(fs.readFileSync(path.join(here, 'songs.json'), 'utf8')),
 }
 // guard: nothing below 3 people is published, no member strings

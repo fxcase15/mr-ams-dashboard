@@ -44,3 +44,12 @@ document.getElementById('f').onsubmit=e=>{e.preventDefault();document.getElement
 </script></body></html>
 `
 }
+
+// Encrypts a binary file for download from an unlocked page: salt(16) | iv(12) | ciphertext+tag.
+export function lockBytes (buf, password) {
+  if (!password) throw new Error('set MR_DASH_PASSWORD')
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12)
+  const key = crypto.pbkdf2Sync(password, salt, ITER, 32, 'sha256')
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv)
+  return Buffer.concat([salt, iv, c.update(buf), c.final(), c.getAuthTag()])
+}

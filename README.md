@@ -19,5 +19,5 @@ Spotify-Wrapped-style year recap as 9:16 story cards (tap / arrow keys). PNG exp
 - Build: `MR_DASH_PASSWORD=<captains password> node wrapped/build-data.mjs <heylo exports folder> [year]` → locked `wrapped/index.html` (data embedded, encrypted) + local `wrapped/data.json` (gitignored). Aggregates only, personal-data check, groups under 3 suppressed.
 - Page code: `wrapped/src.html` (no data).
 - Bootcamp songs: `wrapped/songs.json` (most-posted Spotify tracks in the captains' groups, edited by hand).
-- Photos: put `intro.jpg runners.jpg top.jpg marathon.jpg family.jpg outro.jpg` in `wrapped/photos/` (gitignored, never committed) and open `wrapped/src.html` locally; they fill the photo slots. Without them the cards are graphic only.
-- Export PNGs: serve the repo (`python -m http.server`) and screenshot `/wrapped/src.html?export=1&card=N` at 1080×1920 (headless Edge/Chrome `--window-size=1080,1920`).
+- Photos: put `intro.jpg captains.jpg runners.jpg top.jpg marathon.jpg family.jpg outro.jpg` in `wrapped/photos/` (gitignored, never committed) and open `wrapped/src.html` locally; they fill the photo slots. Without them the cards are graphic only.
+- Export: `MR_DASH_PASSWORD=<captains password> node wrapped/export.mjs` (after build-data) renders every card with headless Edge/Chrome → `wrapped/cards/` (graphics only) + `wrapped/cards-photos/` (with local photos), both local only, and `wrapped/cards.bin` = zip of the graphics-only set, encrypted with the password. The last card has a **Download all cards** button that fetches and decrypts it.

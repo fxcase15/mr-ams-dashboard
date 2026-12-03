@@ -52,13 +52,16 @@ body.export .bars{display:none}
 .nav{position:fixed;inset:0;display:grid;grid-template-columns:1fr 2fr;z-index:30}
 body.export .nav{display:none}
 .hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:600 12px "Segoe UI",Arial;opacity:.45;z-index:31;pointer-events:none}
-body.export .hint,body.export .close,body.export #back{display:none}
+body.export .hint,body.export .close,body.export #end{display:none}
 </style>
 </head>
 <body>
 <div class="stage" id="stage"></div>
 <div class="nav"><div id="prev"></div><div id="next"></div></div>
-<a id="back" href="../" hidden style="position:fixed;left:50%;bottom:calc(10vh + 20px);transform:translateX(-50%);z-index:40;background:#d4ff3f;color:#0b0b12;text-decoration:none;font:800 16px/1 'Segoe UI',Arial,sans-serif;padding:14px 22px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.35)">← Back to the dashboard</a>
+<div id="end" style="display:none;position:fixed;left:50%;bottom:calc(10vh + 20px);transform:translateX(-50%);z-index:40;flex-direction:column;gap:12px;align-items:stretch;width:max-content">
+<button id="dl" type="button" style="cursor:pointer;border:0;background:#fff;color:#0b0b12;font:800 16px/1 'Segoe UI',Arial,sans-serif;padding:14px 22px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.35)">⬇ Download all cards (PNG)</button>
+<a id="back" href="../" style="text-align:center;background:#d4ff3f;color:#0b0b12;text-decoration:none;font:800 16px/1 'Segoe UI',Arial,sans-serif;padding:14px 22px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.35)">← Back to the dashboard</a>
+</div>
 <a href="../" class="close" title="Back to the dashboard" style="position:fixed;top:14px;right:16px;z-index:40;color:#fff;text-decoration:none;font:700 26px/1 Arial;opacity:.7">✕</a>
 <div class="hint">tap ▸ next · ◂ back · ← → keys</div>
 <script>
@@ -67,7 +70,8 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 const day = iso => { const d = new Date(iso + 'T12:00:00Z'); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] }
 const clean = s => s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/\s+/g, ' ').replace(/\s*[-|]\s*$/, '').trim()
 // optional local photos: wrapped/photos/<id>.jpg (gitignored, only on the media team's machine)
-const photo = (id, css) => `<img class="photo" src="photos/${id}.jpg" style="${css}" onerror="this.hidden=true" alt="">`
+const NOPHOTOS = new URLSearchParams(location.search).has('nophotos')
+const photo = (id, css) => NOPHOTOS ? '' : `<img class="photo" src="photos/${id}.jpg" style="${css}" onerror="this.hidden=true" alt="">`
 const shell = (bg, fg, inner, extra = '') => ({ bg, fg, html: `${extra}<div class="brand">Midnight Runners · AMS</div>${inner}<div class="foot"><span>MR AMS Wrapped ${D.year}</span><span>Midnight Runners Amsterdam</span></div>` })
 
 let D, cards = [], cur = 0
@@ -210,6 +214,20 @@ function build () {
         <div class="tile" style="background:var(--lime);color:var(--ink)"><div class="big">${fmt(D.newMembersWhoRan)}</div><div class="small">of them already laced up and came to a run</div></div>
       </div>`, photo('family', `left:calc(-100*${u});bottom:calc(560*${u});width:calc(600*${u});height:calc(420*${u});border-radius:calc(40*${u});transform:rotate(-5deg)`)),
 
+    shell('#f5c518', 'var(--ink)', `
+      <div class="pad">
+        <div class="kick">A standing ovation for the</div>
+        <div class="huge" style="margin-top:calc(20*${u});font-size:calc(170*${u})">Captains&nbsp;🫡</div>
+        <div class="small" style="margin-top:calc(26*${u})">${D.captains.count} volunteers led every one of the ${D.runs} runs. Unpaid. Rain or shine.</div>
+        <div class="split">
+          <div class="tile" style="background:var(--ink);color:#f5c518"><div class="big">${D.runs}</div><div class="small" style="color:#fff">runs planned, led and swept</div></div>
+          <div class="tile" style="background:rgba(11,11,18,.1)"><div class="big">€0</div><div class="small">paid to any of them. Pure love for the crew.</div></div>
+        </div>
+        <div class="grow"></div>
+        <div class="mid" style="font-size:calc(64*${u})">Routes, running orders, playlists, warm-ups, sweeping the back, carrying the speaker home.</div>
+        <div class="big" style="margin-top:calc(30*${u});font-size:calc(96*${u})">Thank you. ❤️</div>
+      </div>`, photo('captains', `right:calc(-90*${u});top:calc(120*${u});width:calc(420*${u});height:calc(420*${u});border-radius:50%;border:calc(10*${u}) solid var(--ink)`)),
+
     shell('var(--ink)', 'var(--lime)', `
       <div class="pad"><div class="grow"></div>
         <div class="mid" style="color:#fff">Thank you for every Monday, every Wednesday and every after-run drink.</div>
@@ -225,6 +243,24 @@ function build () {
 }
 
 let timer
+async function downloadAll (btn) {
+  clearTimeout(timer)
+  const label = btn.textContent
+  try {
+    btn.textContent = 'Preparing…'
+    const pw = sessionStorage.getItem('mrdash')
+    const buf = new Uint8Array(await (await fetch('cards.bin', { cache: 'no-store' })).arrayBuffer())
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw || ''), 'PBKDF2', false, ['deriveKey'])
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.slice(0, 16), iterations: 600000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+    const zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, key, buf.slice(28))
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
+    a.download = 'MR-AMS-Wrapped-' + D.year + '.zip'
+    document.body.appendChild(a); a.click(); a.remove()
+    btn.textContent = '✓ Downloaded'
+  } catch (e) { btn.textContent = 'Download failed, try again'; console.error(e) }
+  setTimeout(() => { btn.textContent = label }, 4000)
+}
 const home = () => { location.href = '../' }
 function show (i) {
   cur = Math.max(0, Math.min(cards.length - 1, i))
@@ -234,8 +270,8 @@ function show (i) {
   })
   clearTimeout(timer)
   const exp = document.body.classList.contains('export')
-  document.getElementById('back').hidden = exp || cur !== cards.length - 1
-  if (!exp) timer = setTimeout(() => cur < cards.length - 1 ? show(cur + 1) : home(), cur < cards.length - 1 ? 7000 : 9000)
+  document.getElementById('end').style.display = exp || cur !== cards.length - 1 ? 'none' : 'flex'
+  if (!exp) timer = setTimeout(() => cur < cards.length - 1 ? show(cur + 1) : home(), cur < cards.length - 1 ? 7000 : 15000)
 }
 function start () {
   const q = new URLSearchParams(location.search)
@@ -243,6 +279,7 @@ function start () {
   show(+(q.get('card') || 1) - 1)
   document.getElementById('next').onclick = () => cur < cards.length - 1 ? show(cur + 1) : home()
   document.getElementById('prev').onclick = () => show(cur - 1)
+  document.getElementById('dl').onclick = e => downloadAll(e.currentTarget)
   addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') (cur < cards.length - 1 ? show(cur + 1) : home()); if (e.key === 'Escape') home(); if (e.key === 'ArrowLeft') show(cur - 1) })
 }
 </script>
