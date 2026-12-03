@@ -56,6 +56,11 @@ const cRows = parseCSV(fs.readFileSync(checkinsCsv, 'utf8'))
 const titles = cRows[0].slice(1), dates = cRows[1].slice(1)
 const counts = dates.map(() => 0)
 cRows.slice(2).forEach(r => { for (let i = 1; i < r.length; i++) if (r[i] === '1') counts[i - 1]++ })
+// Heylo's check-in export only has current members; the app total per event (guests, visitors, hosts) wins when known
+if (process.env.MR_EVENT_COUNTS && fs.existsSync(process.env.MR_EVENT_COUNTS)) {
+  const app = JSON.parse(fs.readFileSync(process.env.MR_EVENT_COUNTS, 'utf8'))
+  titles.forEach((t, i) => { if (app[t] != null) counts[i] = app[t] })
+}
 const events = dates.map((d, i) => ({ name: titles[i].replace(/\s*\(\d{4}-\d{2}-\d{2}\)\s*$/, ''), date: d, count: counts[i] }))
   .sort((a, b) => b.date.localeCompare(a.date))
 

@@ -15,7 +15,9 @@ const T = c[0].slice(1).map(t => t.replace(/\s*\(\d{4}-\d\d-\d\d\)\s*$/, '')), D
 const h = Object.fromEntries(m[0].map((x, i) => [x, i]))
 const crew = new Set(m.slice(1).filter(r => (+r[h.eventsHosted] || 0) > 0 || /1|true/i.test(r[h.isAdmin])).map(r => r[h.fullName]))
 const idx = Ds.map((d, i) => d.startsWith(Y) && !/CANCELLED/i.test(T[i]) ? i : -1).filter(i => i >= 0)
-const cnt = i => R.filter(r => r[i + 1] === '1').length
+// per-event app totals (guests, visitors, hosts included) from heylo-reconcile, when present
+const appCounts = fs.existsSync(path.join(dir, 'event-counts.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'event-counts.json'), 'utf8')) : {}
+const cnt = i => appCounts[c[0][i + 1]] ?? R.filter(r => r[i + 1] === '1').length
 const ev = idx.map(i => ({ name: T[i], date: Ds[i], count: cnt(i) }))
 const isWed = e => /bootcamp/i.test(e.name), isMon = e => /long run/i.test(e.name) && !isWed(e)
 const avg = a => Math.round(a.reduce((s, e) => s + e.count, 0) / a.length)

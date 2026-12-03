@@ -22,7 +22,9 @@ for (const n of ['members', 'checkins', 'payments']) if (!fs.existsSync(csv(n)))
 if (path.resolve(dir).startsWith(here)) { console.error('keep the Heylo exports outside this repo'); process.exit(1) }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mrdash-'))
-const run = (script, ...args) => execFileSync(process.execPath, [path.join(here, 'scripts', script), ...args], { stdio: ['ignore', 'ignore', 'inherit'] })
+const appCounts = path.join(dir, 'event-counts.json') // optional: per-event app totals from heylo-reconcile (aggregates only)
+const env = fs.existsSync(appCounts) ? { ...process.env, MR_EVENT_COUNTS: appCounts } : process.env
+const run = (script, ...args) => execFileSync(process.execPath, [path.join(here, 'scripts', script), ...args], { stdio: ['ignore', 'ignore', 'inherit'], env })
 let ok = false
 try {
   run('mr-heylo-data.mjs', path.join(here, 'scripts', 'template.html'), csv('members'), csv('checkins'), csv('payments'), path.join(tmp, 'src.html'))
