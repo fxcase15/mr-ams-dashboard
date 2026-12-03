@@ -52,12 +52,14 @@ body.export .bars{display:none}
 .nav{position:fixed;inset:0;display:grid;grid-template-columns:1fr 2fr;z-index:30}
 body.export .nav{display:none}
 .hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:600 12px "Segoe UI",Arial;opacity:.45;z-index:31;pointer-events:none}
-body.export .hint{display:none}
+body.export .hint,body.export .close,body.export #back{display:none}
 </style>
 </head>
 <body>
 <div class="stage" id="stage"></div>
 <div class="nav"><div id="prev"></div><div id="next"></div></div>
+<a id="back" href="../" hidden style="position:fixed;left:50%;bottom:calc(10vh + 20px);transform:translateX(-50%);z-index:40;background:#d4ff3f;color:#0b0b12;text-decoration:none;font:800 16px/1 'Segoe UI',Arial,sans-serif;padding:14px 22px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.35)">← Back to the dashboard</a>
+<a href="../" class="close" title="Back to the dashboard" style="position:fixed;top:14px;right:16px;z-index:40;color:#fff;text-decoration:none;font:700 26px/1 Arial;opacity:.7">✕</a>
 <div class="hint">tap ▸ next · ◂ back · ← → keys</div>
 <script>
 const fmt = n => n.toLocaleString('en-US')
@@ -69,7 +71,7 @@ const photo = (id, css) => `<img class="photo" src="photos/${id}.jpg" style="${c
 const shell = (bg, fg, inner, extra = '') => ({ bg, fg, html: `${extra}<div class="brand">Midnight Runners · AMS</div>${inner}<div class="foot"><span>MR AMS Wrapped ${D.year}</span><span>Midnight Runners Amsterdam</span></div>` })
 
 let D, cards = [], cur = 0
-(window.WRAPPED_DATA ? Promise.resolve(window.WRAPPED_DATA) : fetch('data.json').then(r => r.json())).then(d => { D = d; build(); start() })
+;(window.WRAPPED_DATA ? Promise.resolve(window.WRAPPED_DATA) : fetch('data.json').then(r => r.json())).then(d => { D = d; build(); start() })
 
 function build () {
   const u = 'var(--u)'
@@ -223,6 +225,7 @@ function build () {
 }
 
 let timer
+const home = () => { location.href = '../' }
 function show (i) {
   cur = Math.max(0, Math.min(cards.length - 1, i))
   document.querySelectorAll('.card').forEach((el, k) => {
@@ -230,15 +233,17 @@ function show (i) {
     el.querySelectorAll('.bars i').forEach((b, j) => { b.className = j < cur ? 'done' : j === cur ? 'now' : '' })
   })
   clearTimeout(timer)
-  if (!document.body.classList.contains('export') && cur < cards.length - 1) timer = setTimeout(() => show(cur + 1), 7000)
+  const exp = document.body.classList.contains('export')
+  document.getElementById('back').hidden = exp || cur !== cards.length - 1
+  if (!exp) timer = setTimeout(() => cur < cards.length - 1 ? show(cur + 1) : home(), cur < cards.length - 1 ? 7000 : 9000)
 }
 function start () {
   const q = new URLSearchParams(location.search)
   if (q.has('export')) document.body.classList.add('export')
   show(+(q.get('card') || 1) - 1)
-  document.getElementById('next').onclick = () => show(cur + 1)
+  document.getElementById('next').onclick = () => cur < cards.length - 1 ? show(cur + 1) : home()
   document.getElementById('prev').onclick = () => show(cur - 1)
-  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1) })
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') (cur < cards.length - 1 ? show(cur + 1) : home()); if (e.key === 'Escape') home(); if (e.key === 'ArrowLeft') show(cur - 1) })
 }
 </script>
 </body>

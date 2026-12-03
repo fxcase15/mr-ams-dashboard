@@ -52,7 +52,9 @@ try {
   if (names) problems.push('member full names found: ' + names)
   if (problems.length) { console.error('PERSONAL-DATA CHECK FAILED, index.html not written:\n  ' + problems.join('\n  ')); process.exitCode = 1 }
   else {
-    fs.writeFileSync(path.join(here, 'index.html'), lock(page, process.env.MR_DASH_PASSWORD, 'MR Amsterdam Numbers'))
+    const banner = '<a class="wrapped-banner" href="wrapped/" style="display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 18px;background:linear-gradient(90deg,#7b3cff,#ff4fa3 55%,#ff7a1a);color:#fff;text-decoration:none;font:800 17px/1.2 Bahnschrift,Arial Narrow,system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase"><span>🎁 MR AMS Wrapped is here</span><span style="background:#d4ff3f;color:#0a0d16;border-radius:999px;padding:6px 14px;font-size:14px">Watch it ▸</span></a>'
+    if (!page.includes('<body>')) throw new Error('no <body> in page')
+    fs.writeFileSync(path.join(here, 'index.html'), lock(page.replace('<body>', '<body>' + banner), process.env.MR_DASH_PASSWORD, 'MR Amsterdam Numbers'))
     console.log('index.html written (' + Math.round(page.length / 1024) + ' KB), personal-data check passed, password-locked')
     ok = true
   }
